@@ -59,6 +59,19 @@
     </p>
     <div class="shelf-buttons" id="shelf-buttons" role="group" aria-label="Books on the shelf" aria-describedby="stage-help"></div>
     <p class="stage__hint" id="stage-hint" aria-hidden="true">Choose a book</p>
+
+    <!-- Controls for the open book (pages also turn with ← →, swipes and the page corners). -->
+    <nav class="reader-ui" id="reader-ui" aria-label="Book controls" hidden>
+      <button type="button" class="reader-ui__btn" data-action="prev" aria-label="Previous page">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M14.5 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button type="button" class="reader-ui__btn reader-ui__btn--text" data-action="contents">Contents</button>
+      <span class="reader-ui__folio" data-role="folio"></span>
+      <button type="button" class="reader-ui__btn reader-ui__btn--text" data-action="close" aria-label="Put the book back on the shelf (Escape)">Put back</button>
+      <button type="button" class="reader-ui__btn" data-action="next" aria-label="Next page">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="icon"><path d="M9.5 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </nav>
     <div class="sr-status visually-hidden" id="sr-status" role="status" aria-live="polite"></div>
   </main>
 
