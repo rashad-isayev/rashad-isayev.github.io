@@ -1,1 +1,98 @@
-/* stage styles — filled in as the feature is built. */
+/* ==========================================================================
+   Stage: the WebGL canvas, the CSS3D reading layer and the shelf controls
+   ========================================================================== */
+
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #d8cfc1;
+  touch-action: none;
+}
+
+.stage__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* The CSS3D layer covers the viewport but only the pages catch the pointer. */
+.stage__pages {
+  position: absolute !important;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+.stage__pages * { pointer-events: none; }
+.stage__pages .spread,
+.stage__pages .spread * { pointer-events: auto; }
+
+body[data-pointer="book"] .stage { cursor: pointer; }
+
+/* Invisible but focusable buttons, kept over each book's spine so keyboard
+   users get a visible focus ring exactly where the book is. */
+.shelf-buttons {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.shelf-button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  pointer-events: none;
+  border-radius: 3px;
+}
+.shelf-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+}
+.shelf-button__label {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 14px);
+  transform: translateX(-50%);
+  padding: 3px 9px;
+  white-space: nowrap;
+  font-size: 13px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.shelf-button:focus-visible .shelf-button__label { opacity: 1; }
+
+body[data-mode="reading"] .shelf-buttons,
+body[data-mode="plain"] .shelf-buttons { visibility: hidden; }
+
+/* A quiet hint under the shelf, shown until the first book is opened. */
+.stage__hint {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--footer-h) + 22px);
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 6px 14px;
+  font-family: var(--hand);
+  font-size: 22px;
+  color: rgba(246, 241, 231, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s;
+  z-index: 3;
+}
+body[data-mode="shelf"] .stage__hint.is-visible { opacity: 1; }
+
+body[data-mode="plain"] .stage { display: none; }
+body[data-mode="loading"] .stage__canvas { opacity: 0; }
+.stage__canvas { transition: opacity 0.9s; }
