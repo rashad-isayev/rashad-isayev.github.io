@@ -304,11 +304,14 @@
   align-items: center;
   gap: 4px;
   padding: 4px 6px;
-  color: var(--paper);
-  background: rgba(28, 22, 17, 0.9);
-  border-radius: 999px;
+  color: var(--chrome-ink);
+  background: rgba(29, 23, 18, 0.9);
+  border: 1px solid rgba(200, 170, 120, 0.18);
+  border-radius: 2px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-  font-size: 13px;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
   white-space: nowrap;
 }
 .reader-ui[hidden] { display: none; }
@@ -319,13 +322,15 @@
   height: 34px;
   padding: 0 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 2px;
   background: transparent;
   color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
   cursor: pointer;
-  letter-spacing: 0.06em;
 }
-.reader-ui__btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.reader-ui__btn:hover:not(:disabled) { background: rgba(233, 224, 207, 0.1); }
 .reader-ui__btn:disabled { opacity: 0.35; cursor: default; }
 .reader-ui__btn .icon { width: 18px; height: 18px; }
 .reader-ui__folio {
@@ -333,9 +338,12 @@
   padding: 0 8px;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  color: rgba(246, 241, 231, 0.78);
+  letter-spacing: 0.06em;
+  text-transform: none;
+  font-style: italic;
+  color: var(--chrome-soft);
 }
-.reader-ui :focus-visible { outline-color: #f0b27a; }
+.reader-ui :focus-visible { outline-color: var(--brass); }
 
 @media (max-width: 520px) {
   .reader-ui { font-size: 12px; gap: 0; }

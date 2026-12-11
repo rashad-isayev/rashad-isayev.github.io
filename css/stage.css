@@ -6,7 +6,7 @@
   position: fixed;
   inset: 0;
   overflow: hidden;
-  background: #d8cfc1;
+  background: #1f1813;
   touch-action: none;
 }
 
@@ -79,10 +79,13 @@ body[data-mode="reading"] .shelf-buttons { visibility: hidden; }
   bottom: calc(var(--footer-h) + 9vh);
   transform: translateX(-50%);
   margin: 0;
-  padding: 6px 14px;
-  font-family: var(--hand);
-  font-size: 24px;
-  color: rgba(42, 37, 32, 0.82);
+  padding: 6px 16px;
+  white-space: nowrap;
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  color: rgba(239, 230, 212, 0.92);
+  background: rgba(29, 23, 18, 0.62);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.8s;

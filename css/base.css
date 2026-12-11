@@ -37,6 +37,10 @@
   --mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
   --nav-h: 52px;
+  /* Interface chrome: espresso bands with ivory type and a brass accent. */
+  --chrome-ink: #efe6d4;
+  --chrome-soft: rgba(233, 224, 207, 0.72);
+  --brass: #c3a061;
   --footer-h: 40px;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -105,9 +109,9 @@ a { color: inherit; }
   display: flex;
   align-items: center;
   gap: 18px;
-  color: var(--ink);
-  background: linear-gradient(to bottom, rgba(235, 229, 219, 0.96), rgba(235, 229, 219, 0.82));
-  border-bottom: 1px solid rgba(42, 37, 32, 0.1);
+  color: var(--chrome-ink);
+  background: rgba(29, 23, 18, 0.9);
+  border-bottom: 1px solid rgba(200, 170, 120, 0.16);
 }
 
 .site-nav__mark {
@@ -150,7 +154,7 @@ a { color: inherit; }
   letter-spacing: 0.14em;
   text-transform: uppercase;
   text-decoration: none;
-  color: var(--ink-soft);
+  color: var(--chrome-soft);
   transition: color 0.2s;
 }
 .site-nav__links a::after {
@@ -158,19 +162,19 @@ a { color: inherit; }
   position: absolute;
   left: 0; right: 0; bottom: 1px;
   height: 1px;
-  background: currentColor;
+  background: var(--brass);
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 0.35s var(--ease-out);
 }
 .site-nav__links a:hover,
-.site-nav__links a[aria-current="page"] { color: var(--ink); }
+.site-nav__links a[aria-current="page"] { color: var(--chrome-ink); }
 .site-nav__links a:hover::after,
 .site-nav__links a[aria-current="page"]::after { transform: scaleX(1); }
 
 .site-nav__sep {
   width: 1px; height: 16px;
-  background: var(--rule);
+  background: rgba(233, 224, 207, 0.2);
 }
 
 .short-label { display: none; }
@@ -185,11 +189,11 @@ a { color: inherit; }
   border: 0;
   border-radius: 50%;
   background: transparent;
-  color: var(--ink-soft);
+  color: var(--chrome-soft);
   cursor: pointer;
   transition: color 0.2s, background-color 0.2s;
 }
-.icon-button:hover { color: var(--ink); background: rgba(42, 37, 32, 0.06); }
+.icon-button:hover { color: var(--chrome-ink); background: rgba(233, 224, 207, 0.08); }
 
 #sound-toggle .icon--sound-on { display: none; }
 #sound-toggle[aria-pressed="true"] .icon--sound-on { display: block; }
@@ -211,8 +215,9 @@ a { color: inherit; }
   gap: 16px;
   font-size: 12px;
   letter-spacing: 0.03em;
-  color: rgba(246, 241, 231, 0.82);
-  background: rgba(35, 29, 24, 0.9);
+  color: var(--chrome-soft);
+  background: rgba(29, 23, 18, 0.9);
+  border-top: 1px solid rgba(200, 170, 120, 0.12);
 }
 .site-footer__line { margin: 0; display: flex; flex-wrap: wrap; gap: 0 8px; }
 .site-footer__repo {
@@ -250,10 +255,18 @@ a { color: inherit; }
   .site-footer__line span:nth-child(n+2) { display: none; }
 }
 
+@media (max-width: 520px) {
+  .site-nav { padding: 0 10px; gap: 6px; }
+  .site-nav__links ul { gap: 10px; }
+  .site-nav__links a { font-size: 10.5px; letter-spacing: 0.06em; }
+  .icon-button { width: 32px; height: 32px; }
+  /* The footer carries the repository link on narrow screens. */
+  .site-nav__tools #repo-link { display: none; }
+}
+
 @media (max-width: 380px) {
-  .site-nav__links ul { gap: 9px; }
-  .site-nav__links a { letter-spacing: 0.06em; }
-  .site-footer__repo span { display: none; }
+  .site-nav__links ul { gap: 8px; }
+  .site-nav__links a { letter-spacing: 0.03em; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -264,3 +277,7 @@ a { color: inherit; }
     animation-delay: 0s !important;
   }
 }
+
+/* Focus rings stay visible on the dark interface bands. */
+.site-nav :focus-visible,
+.site-footer :focus-visible { outline-color: var(--brass); }
