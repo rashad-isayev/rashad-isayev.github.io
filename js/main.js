@@ -28,6 +28,7 @@ async function boot() {
   const app = new App({ container: stage }).init();
   window.__library = app; // handy for debugging in the console
   document.body.dataset.mode = 'shelf';
+  app.applyRoute(app.router.route, { initial: true });
 }
 
 boot();

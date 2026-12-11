@@ -34,7 +34,7 @@ export class BookModel {
     this.body.add(this.pivot);
 
     this.pageInset = 0.32; // pages are slightly smaller than the boards
-    this.spineGap = 0.22;
+    this.spineGap = 0.06;
     this.materials = [];
 
     this.#build();
@@ -111,9 +111,12 @@ export class BookModel {
     backBoard.position.set(W / 2, H / 2, -T / 2 + c / 2);
     this.body.add(backBoard);
 
+    // The spine halves stop just short of the hinge plane so, once the book is
+    // open, nothing but paper shows along the gutter.
     const spineDepth = 0.3;
-    const spineBack = box(spineDepth, H, T / 2, [edgeMat, spineHalf(0), edgeMat, edgeMat, edgeMat, edgeMat]);
-    spineBack.position.set(-spineDepth / 2, H / 2, -T / 4);
+    const spineT = T / 2 - 0.05;
+    const spineBack = box(spineDepth, H, spineT, [edgeMat, spineHalf(0), edgeMat, edgeMat, edgeMat, edgeMat]);
+    spineBack.position.set(-spineDepth / 2, H / 2, -T / 2 + spineT / 2);
     this.body.add(spineBack);
 
     const pi = this.pageInset;
@@ -132,8 +135,8 @@ export class BookModel {
     frontBoard.position.set(W / 2, H / 2, T / 2 - c / 2);
     this.pivot.add(frontBoard);
 
-    const spineFront = box(spineDepth, H, T / 2, [edgeMat, spineHalf(0.5), edgeMat, edgeMat, edgeMat, edgeMat]);
-    spineFront.position.set(-spineDepth / 2, H / 2, T / 4);
+    const spineFront = box(spineDepth, H, spineT, [edgeMat, spineHalf(0.5), edgeMat, edgeMat, edgeMat, edgeMat]);
+    spineFront.position.set(-spineDepth / 2, H / 2, T / 2 - spineT / 2);
     this.pivot.add(spineFront);
 
     const pagesFront = box(pageW, pageH, halfT, [edgeV, edgeMat, edgeH, edgeH, paperMat, paperMat]);
