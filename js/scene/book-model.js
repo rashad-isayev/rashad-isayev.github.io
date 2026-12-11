@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { paperTexture } from './textures.js';
+import { paperTexture3D } from './procedural/paper.js';
 import { board } from './geometry.js';
 import { drawSpine, drawCover, drawEndpaper, drawPageEdge } from './book-faces.js';
 
@@ -83,7 +83,6 @@ export class BookModel {
     const spineMat = this.#faceMat(spine);
     const endFrontMat = this.#faceMat(endFront);
     const endBackMat = this.#faceMat(endBack);
-    const paperMat = this.#mat({ map: paperTexture({ color: '#f4eee1', seed: d.seed }), roughness: 0.95, metalness: 0 });
     const sideMat = this.#faceMat(edgeSide);
     const headMat = this.#faceMat(edgeHead);
     const tailMat = this.#faceMat(edgeTail);
@@ -118,6 +117,7 @@ export class BookModel {
     const pageH = H - 2 * pi;
     const halfT = T / 2 - c;
     this.page = { width: pageW, height: pageH, x0: s0 };
+    const paperMat = this.#mat({ map: paperTexture3D(pageW, pageH), roughness: 0.95, metalness: 0 });
 
     const pageMats = [sideMat, sideMat, headMat, tailMat, paperMat, paperMat];
     const pagesBack = mesh(textBlock(pageW, pageH, halfT, -1), pageMats);

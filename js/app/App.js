@@ -7,6 +7,7 @@ import { BookModel } from '../scene/book-model.js';
 import { BOOK_DESIGNS } from '../scene/book-designs.js';
 import { setMaxAnisotropy } from '../scene/textures.js';
 import { setAnisotropy } from '../scene/procedural/maps.js';
+import { publishPaperToCss } from '../scene/procedural/paper.js';
 import { BookController } from '../book/controller.js';
 import { ShelfInput } from './shelf-input.js';
 import { ShelfButtons } from '../ui/shelf-buttons.js';
@@ -30,6 +31,7 @@ export class App {
     const stage = (this.stage = createStage(this.container));
     setMaxAnisotropy(stage.renderer.capabilities.getMaxAnisotropy());
     setAnisotropy(stage.renderer.capabilities.getMaxAnisotropy());
+    publishPaperToCss(); // the HTML pages print on the same sheet as the 3D book
 
     this.lighting = buildLighting(stage.scene, { quality: stage.isCoarse ? 'low' : 'high' });
     const { slots } = buildRoom(stage.scene, BOOK_DESIGNS);

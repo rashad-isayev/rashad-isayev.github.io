@@ -7,10 +7,10 @@
   position: relative;
   transform-style: preserve-3d;
   outline: none;
-  --fs: 18px;
-  --lh: 1.52;
+  --fs: 17.5px;
+  --lh: 1.5;
 }
-.spread.is-single { --fs: 21px; --lh: 1.5; }
+.spread.is-single { --fs: 20px; --lh: 1.48; }
 
 .spread__slot {
   position: absolute;
@@ -39,13 +39,19 @@
   display: flex;
   flex-direction: column;
   padding: 58px 54px 0 54px;
-  color: var(--ink);
+  /* Printing ink: a warm near-black, never pure black on cream. */
+  color: var(--ink-print);
   background-color: var(--paper);
   font-size: var(--fs);
   line-height: var(--lh);
-  font-variation-settings: "opsz" 14;
+  font-variation-settings: "opsz" 12;
+  font-kerning: normal;
+  font-variant-ligatures: common-ligatures;
+  font-variant-numeric: oldstyle-nums proportional-nums;
   hyphens: auto;
   -webkit-hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+  text-rendering: optimizeLegibility;
 }
 /* Inner margin is wider (the gutter side); light falls from the upper left. */
 .page--recto { padding-left: 62px; padding-right: 48px; }
@@ -58,17 +64,48 @@
   inset: 0;
   pointer-events: none;
 }
-/* Paper: one laid, slightly flecked stock for the whole series, lit from the upper left. */
+/* Paper: the same generated sheet as the 3D page block (--paper-texture),
+   lit like everything else in the room: from the upper left. */
+.page {
+  background-image: var(--paper-texture, none);
+  background-size: var(--paper-tile, 444px) var(--paper-tile, 444px);
+}
 .page::before {
   background:
-    radial-gradient(120% 90% at 10% 0%, rgba(255, 249, 236, 0.5), rgba(255, 249, 236, 0) 60%),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0) 70%, rgba(80, 60, 30, 0.05)),
-    var(--paper-grain);
+    radial-gradient(130% 95% at 12% 0%, rgba(255, 251, 242, 0.42), rgba(255, 251, 242, 0) 62%),
+    radial-gradient(120% 80% at 90% 100%, rgba(70, 52, 30, 0.07), rgba(70, 52, 30, 0) 60%);
   z-index: 0;
 }
-/* Curvature towards the binding. */
-.page--recto::after { background: linear-gradient(to right, rgba(60, 45, 25, 0.22), rgba(60, 45, 25, 0.06) 4%, rgba(60, 45, 25, 0) 11%); z-index: 2; }
-.page--verso::after { background: linear-gradient(to left, rgba(60, 45, 25, 0.24), rgba(60, 45, 25, 0.07) 4%, rgba(60, 45, 25, 0) 11%), linear-gradient(to right, rgba(0,0,0,0.03), rgba(0,0,0,0) 6%); z-index: 2; }
+/* The binding: a deep shadow in the gutter, then the page rising out of it
+   (a faint highlight on the curve), then flat paper. The outer edge darkens
+   a little where the sheet ends and the stack begins. */
+.page--recto::after {
+  background:
+    linear-gradient(to right,
+      rgba(42, 30, 16, 0.36) 0,
+      rgba(42, 30, 16, 0.17) 1.6%,
+      rgba(42, 30, 16, 0.06) 4.6%,
+      rgba(255, 250, 238, 0.12) 8.5%,
+      rgba(255, 250, 238, 0) 14%),
+    linear-gradient(to left, rgba(70, 52, 30, 0.09), rgba(70, 52, 30, 0) 2.4%);
+  z-index: 2;
+}
+.page--verso::after {
+  background:
+    linear-gradient(to left,
+      rgba(42, 30, 16, 0.4) 0,
+      rgba(42, 30, 16, 0.19) 1.6%,
+      rgba(42, 30, 16, 0.07) 4.6%,
+      rgba(255, 250, 238, 0.08) 8.5%,
+      rgba(255, 250, 238, 0) 14%),
+    linear-gradient(to right, rgba(70, 52, 30, 0.08), rgba(70, 52, 30, 0) 2.4%);
+  z-index: 2;
+}
+.spread.is-single .page--recto::after {
+  background:
+    linear-gradient(to right, rgba(42, 30, 16, 0.22) 0, rgba(42, 30, 16, 0.06) 3.5%, rgba(255, 250, 238, 0) 10%),
+    linear-gradient(to left, rgba(70, 52, 30, 0.09), rgba(70, 52, 30, 0) 2.4%);
+}
 
 .page > * { position: relative; z-index: 1; }
 
@@ -109,7 +146,8 @@
 .page__body p {
   margin: 0;
   text-align: justify;
-  text-indent: 1.4em;
+  text-indent: 1.25em;
+  text-wrap: pretty; /* avoids a lone word on a paragraph's last line */
 }
 .page__body p:first-child,
 .page__body h3 + p,
@@ -117,14 +155,17 @@
 .page__body figure + p,
 .page__body .no-indent,
 .page__body p.continued { text-indent: 0; }
-.page__body p.lead { font-size: 1.12em; line-height: 1.48; text-indent: 0; margin-bottom: 0.6em; }
+.page__body p.lead { font-size: 1.08em; line-height: 1.47; text-indent: 0; margin-bottom: 0.5em; }
 
+/* Section heads: italic, at text size, as in a well-set book. */
 .page__body h3 {
-  margin: 1.1em 0 0.35em;
-  font-size: 0.82em;
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  margin: 1.2em 0 0.3em;
+  font-size: 1em;
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variation-settings: "opsz" 14;
 }
 .page__body h3:first-child { margin-top: 0; }
 
@@ -135,12 +176,18 @@
 .page__body li { margin: 0.15em 0; }
 .page__body li::marker { color: var(--ink-faint); }
 
-.page__body a { color: var(--ink-blue); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.page__body a {
+  color: var(--ink-blue);
+  text-decoration-color: rgba(35, 51, 87, 0.4);
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+.page__body a:hover { text-decoration-color: currentColor; }
 
-.chapter-head { margin: 64px 0 34px; }
+.chapter-head { margin: 96px 0 34px; } /* chapter openings are dropped */
 .chapter-head__kicker {
   margin: 0 0 12px !important;
-  font-size: 11.5px;
+  font-size: 11px;
   letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--ink-faint);
@@ -149,11 +196,11 @@
 }
 .chapter-head__title {
   margin: 0;
-  font-size: 2.1em;
-  line-height: 1.1;
+  font-size: 1.72em;
+  line-height: 1.15;
   font-weight: 400;
-  font-variation-settings: "opsz" 60;
-  letter-spacing: -0.01em;
+  font-variation-settings: "opsz" 48;
+  letter-spacing: -0.005em;
 }
 .chapter-head::after {
   content: "";
@@ -176,9 +223,11 @@
 }
 .page__body figcaption {
   margin-top: 8px;
-  font-size: 0.72em;
+  font-size: 0.76em;
   line-height: 1.4;
+  font-style: italic;
   color: var(--ink-soft);
+  text-align: left;
 }
 .page__body .is-squeezed img { max-height: 200px; }
 
@@ -364,7 +413,9 @@
 .chapter-head::after { background: var(--vol, currentColor); opacity: 0.55; }
 
 /* Projects: documentation plates with a keyline, captions set small. */
-.page--projects .page__body figure { padding: 10px; border: 1px solid rgba(42, 37, 32, 0.16); background: rgba(255, 253, 247, 0.55); }
+/* Plates are printed straight onto the page, with a hairline keyline. */
+.page--projects .page__body figure { padding: 0; border: 0; background: none; }
+.page--projects .page__body figure img { box-shadow: 0 0 0 1px rgba(42, 37, 32, 0.18); }
 .page--projects .page__body figcaption { margin-top: 9px; font-size: 0.7em; letter-spacing: 0.01em; }
 .page--projects .page__body figcaption::before { content: "Plate · "; font-variant: small-caps; letter-spacing: 0.08em; color: var(--ink-faint); }
 
