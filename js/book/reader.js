@@ -22,6 +22,11 @@ import { prefersReducedMotion } from '../core/math.js';
 const PAGE_PX_HEIGHT = 760;
 const TURN_MS = 820;
 
+/** The sheet lifts slowly, crosses the gutter quickly and settles gently. */
+function easeTurn(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
 export class ReaderManager {
   constructor({ contents, router, ui, status, context }) {
     this.contents = contents; // id → { title, blocks }
@@ -349,34 +354,53 @@ class BookReader {
     }
     this.spread.appendChild(leaf);
     this.spread.classList.add('is-turning');
-
-    const from = dir > 0 ? 0 : -180;
-    const end = dir > 0 ? -180 : 0;
-    const duration = reduced ? 1 : TURN_MS;
-    const easing = 'cubic-bezier(0.42, 0.04, 0.24, 1)';
-    const turnAnim = leaf.animate(
-      [
-        { transform: `rotateY(${from}deg)` },
-        { transform: `rotateY(${(from + end) / 2}deg) translateZ(12px)`, offset: 0.5 },
-        { transform: `rotateY(${end}deg)` },
-      ],
-      { duration, easing, fill: 'forwards' }
-    );
-    const shadeFrames = dir > 0 ? [0, 0.42, 0.1] : [0.1, 0.42, 0];
-    for (const [shade, frames] of [
-      [front.querySelector('.leaf__shade'), shadeFrames],
-      [back.querySelector('.leaf__shade'), [...shadeFrames].reverse()],
-    ]) {
-      shade.animate(frames.map((o) => ({ opacity: o })), { duration, easing, fill: 'forwards' });
-    }
     this.manager.context?.sound?.('page');
 
-    this.turning = { leaf, anim: turnAnim, to, dir };
-    try {
-      await turnAnim.finished;
-    } catch {
-      /* cancelled by finishTurn() */
-    }
+    // The leaf is driven frame by frame rather than by a CSS animation. Inside
+    // CSS3DRenderer's camera transform, browsers do not reliably honour
+    // backface-visibility, so both faces of the leaf were painted at once and
+    // the reverse page showed through mirrored. Here exactly one face is
+    // visible at any moment, chosen from the leaf's angle: the front until the
+    // leaf stands upright over the gutter, the back after it.
+    const frontShade = front.querySelector('.leaf__shade');
+    const backShade = back.querySelector('.leaf__shade');
+    const from = dir > 0 ? 0 : -180;
+    const end = dir > 0 ? -180 : 0;
+    const duration = reduced ? 0 : TURN_MS;
+    const pose = (t) => {
+      const e = easeTurn(t);
+      const angle = from + (end - from) * e;
+      const lift = 0.8 + 16 * Math.sin(Math.PI * e); // clears the stationary pages
+      leaf.style.transform = `translateZ(${lift.toFixed(2)}px) rotateY(${angle.toFixed(3)}deg)`;
+      const showFront = angle > -90;
+      front.style.visibility = showFront ? 'visible' : 'hidden';
+      back.style.visibility = showFront ? 'hidden' : 'visible';
+      // Light falls off as the sheet turns away from the window side.
+      const tilt = Math.sin(Math.PI * e);
+      frontShade.style.opacity = (showFront ? 0.5 * tilt : 0).toFixed(3);
+      backShade.style.opacity = (showFront ? 0 : 0.38 * tilt).toFixed(3);
+    };
+    pose(0);
+
+    let finish;
+    const done = new Promise((resolve) => (finish = resolve));
+    const turning = { leaf, to, dir, jump: false };
+    this.turning = turning;
+    const t0 = performance.now();
+    const frame = (now) => {
+      const t = duration && !turning.jump ? Math.min(1, (now - t0) / duration) : 1;
+      pose(t);
+      if (t < 1) requestAnimationFrame(frame);
+      else finish();
+    };
+    if (duration) requestAnimationFrame(frame);
+    else frame(t0);
+    turning.finishNow = () => {
+      turning.jump = true;
+      pose(1);
+      finish();
+    };
+    await done;
     this.#completeTurn();
     return true;
   }
@@ -392,7 +416,10 @@ class BookReader {
 
   /** Jump to the end of a running turn (e.g. the book is being closed). */
   finishTurn() {
-    if (this.turning) this.turning.anim.finish();
+    if (this.turning) {
+      this.turning.finishNow();
+      this.#completeTurn();
+    }
   }
 
   /* ----------------------------------------------------- pointer/touch */
