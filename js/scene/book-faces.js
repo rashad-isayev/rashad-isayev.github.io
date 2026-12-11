@@ -71,6 +71,17 @@ export function createFace(wcm, hcm, ppc, seed = 1) {
           ctx.fillRect(xx, P(y), step / 2, P(ch));
         }
       }
+      // Dye is never perfectly even across a sheet of cloth.
+      for (let i = 0; i < (cw * ch) / 30 + 3; i++) {
+        const r = P(2 + rand() * 5);
+        const gx = P(x + rand() * cw);
+        const gy = P(y + rand() * ch);
+        const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
+        g.addColorStop(0, rand() > 0.5 ? 'rgba(255,240,220,0.035)' : 'rgba(0,0,0,0.05)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(gx - r, gy - r, 2 * r, 2 * r);
+      }
       // Slubs.
       for (let i = 0; i < cw * ch * 1.2; i++) {
         ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
@@ -221,7 +232,7 @@ export function createFace(wcm, hcm, ppc, seed = 1) {
       ctx.globalCompositeOperation = 'source-atop';
       ctx.restore();
       sctx.save();
-      sctx.fillStyle = sctx.strokeStyle = 'rgb(0,80,255)';
+      sctx.fillStyle = sctx.strokeStyle = 'rgb(0,112,235)'; // satin, not mirror
       draw(sctx);
       sctx.restore();
     } else {
@@ -255,19 +266,16 @@ export function drawSpine(design, T) {
   // Volume numeral in the second compartment.
   f.text(design.volume, T / 2, (bands[0] + bands[1]) / 2, 0.62, { weight: 600, track: 0.08 });
   // Owner's device in the fourth compartment.
-  f.dot(T / 2 - 0.32, (bands[2] + bands[3]) / 2, 0.06);
-  f.text('R I', T / 2, (bands[2] + bands[3]) / 2, 0.42, { weight: 600, track: 0.3 });
-  // Head and tail fillets.
-  for (const y of [0.85, H - 0.85]) f.rule(0.15, y, T - 0.15, y, 0.04);
-  f.rule(0.15, 1.05, T - 0.15, 1.05, 0.02);
-  f.rule(0.15, H - 1.05, T - 0.15, H - 1.05, 0.02);
+  f.text('R I', T / 2, (bands[2] + bands[3]) / 2, 0.42, { foil: false, weight: 600, track: 0.3, depth: 55 });
+  // A single gilt fillet at head and tail.
+  for (const y of [0.9, H - 0.9]) f.rule(0.15, y, T - 0.15, y, 0.035);
   return f.finish({ normalStrength: 3 });
 }
 
 /** Front cover: quarter leather, cloth sides, leather corners, gilt title. */
 export function drawCover(design, { back = false } = {}) {
   const { W, H } = SERIES;
-  const f = createFace(W, H, 44, design.seed + (back ? 7 : 3));
+  const f = createFace(W, H, 52, design.seed + (back ? 7 : 3));
   const lw = 3.1; // leather from the spine onto the board
   f.cloth(0, 0, W, H, design.cloth);
   // Leather corners at the fore-edge (for a back cover the spine is on the right).
@@ -293,7 +301,7 @@ export function drawCover(design, { back = false } = {}) {
   const lx = back ? W - lw : 0;
   f.leather(lx, 0, lw, H, SERIES.leather, 0.72);
   const fx = back ? W - lw : lw;
-  f.rule(fx, 0, fx, H, 0.035);
+  f.rule(fx, 0, fx, H, 0.035, { foil: false, depth: 55 });
   // Joint: the groove the cover hinges on, right beside the spine.
   const jx = back ? W - 0.55 : 0.55;
   f.groove(jx, 0, H, 0.12);
@@ -303,10 +311,11 @@ export function drawCover(design, { back = false } = {}) {
     // Blind-tooled panel on the cloth; gilt title, subtitle and volume.
     const cx = lw + (W - lw) / 2;
     f.box(lw + 1.2, 1.2, W - lw - 2.4, H - 2.4, 0.03, { foil: false, depth: 45 });
-    f.text(design.title.toUpperCase(), cx, H * 0.36, 1.05, { weight: 600, track: 0.24 });
-    f.rule(cx - 1.4, H * 0.36 + 1.05, cx + 1.4, H * 0.36 + 1.05, 0.03);
-    f.text(design.subtitle, cx, H * 0.36 + 2.0, 0.56, { italic: true, weight: 400, track: 0.02 });
-    f.text(`VOLUME ${design.volume}`, cx, H - 3.0, 0.4, { weight: 600, track: 0.32 });
+    // Only the title is gilt; everything else is stamped blind into the cloth.
+    f.text(design.title.toUpperCase(), cx, H * 0.36, 1.0, { weight: 600, track: 0.26 });
+    f.rule(cx - 0.9, H * 0.36 + 1.0, cx + 0.9, H * 0.36 + 1.0, 0.025, { foil: false, depth: 50 });
+    f.text(design.subtitle, cx, H * 0.36 + 1.9, 0.54, { foil: false, italic: true, weight: 400, track: 0.02, depth: 55 });
+    f.text(design.volume, cx, H - 3.0, 0.62, { weight: 600, track: 0.1 });
   } else {
     f.box(1.2, 1.2, W - lw - 2.4, H - 2.4, 0.03, { foil: false, depth: 45 });
   }
