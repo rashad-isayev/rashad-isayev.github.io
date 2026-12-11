@@ -38,7 +38,7 @@ export class BookModel {
     this.pivot = new THREE.Group(); // front cover + front half of spine and pages
     this.body.add(this.pivot);
 
-    this.pageInset = 0.32; // the squares: boards overhang the pages
+    this.pageInset = 0.55; // the squares: boards overhang the pages
     this.spineGap = 0.06;
     this.materials = [];
 
@@ -72,7 +72,8 @@ export class BookModel {
     const front = drawCover(d);
     const back = drawCover(d, { back: true });
     const spine = drawSpine(d, T);
-    const end = drawEndpaper(d);
+    const endFront = drawEndpaper(d);
+    const endBack = drawEndpaper(d, { spineRight: true });
     const edgeSide = drawPageEdge(d, { vertical: true });
     const edgeHead = drawPageEdge(d, { head: true });
     const edgeTail = drawPageEdge(d);
@@ -80,7 +81,8 @@ export class BookModel {
     const frontMat = this.#faceMat(front);
     const backMat = this.#faceMat(back);
     const spineMat = this.#faceMat(spine);
-    const endMat = this.#faceMat(end);
+    const endFrontMat = this.#faceMat(endFront);
+    const endBackMat = this.#faceMat(endBack);
     const paperMat = this.#mat({ map: paperTexture({ color: '#f4eee1', seed: d.seed }), roughness: 0.95, metalness: 0 });
     const sideMat = this.#faceMat(edgeSide);
     const headMat = this.#faceMat(edgeHead);
@@ -94,18 +96,20 @@ export class BookModel {
     };
 
     // --- Boards ------------------------------------------------------------
-    const backBoard = mesh(coverBoard(W, H, c, { mirrored: true, outerSign: -1 }), [backMat, endMat]);
+    const backBoard = mesh(coverBoard(W, H, c, { mirrored: true, outerSign: -1 }), [backMat, endBackMat]);
     backBoard.position.set(W / 2, H / 2, -T / 2 + c / 2);
     this.body.add(backBoard);
 
-    const frontBoard = mesh(coverBoard(W, H, c, { mirrored: false, outerSign: 1 }), [frontMat, endMat]);
+    const frontBoard = mesh(coverBoard(W, H, c, { mirrored: false, outerSign: 1 }), [frontMat, endFrontMat]);
     frontBoard.position.set(W / 2, H / 2, T / 2 - c / 2);
     this.pivot.add(frontBoard);
 
     // --- Rounded spine, in two halves ------------------------------------------
     const bulge = Math.min(0.75, 0.2 + T * 0.1);
-    this.body.add(mesh(spineHalf(T, H, bulge, -1), spineMat));
-    this.pivot.add(mesh(spineHalf(T, H, bulge, 1), spineMat));
+    const spineBack = mesh(spineHalf(T, H, bulge, -1), spineMat);
+    const spineFront = mesh(spineHalf(T, H, bulge, 1), spineMat);
+    this.body.add(spineBack);
+    this.pivot.add(spineFront);
 
     // --- Text block --------------------------------------------------------------
     const pi = this.pageInset;
@@ -125,6 +129,33 @@ export class BookModel {
 
     this.#buildHeadbands(pageH, halfT);
     this.#buildRibbon(d.ribbon);
+
+    // Parts that move when the book lies open (see setOpenness).
+    this.halfT = halfT;
+    this.layers = { backBoard, frontBoard, spineBack, spineFront, pagesBack, pagesFront };
+  }
+
+  /**
+   * An open book's two page stacks fan out and lie flatter than the closed
+   * text block, so the boards show as a border around the paper. Here each
+   * half of the block thins as the cover opens, the boards follow it up, and
+   * the page surfaces stay exactly at z = 0, where the HTML pages are placed.
+   */
+  setOpenness(o) {
+    const k = 1 - 0.72 * o;
+    const c = this.dims.board;
+    const h = this.halfT * k;
+    const L = this.layers;
+    L.pagesBack.scale.z = L.pagesFront.scale.z = k;
+    L.pagesBack.position.z = -h / 2;
+    L.pagesFront.position.z = h / 2;
+    L.backBoard.position.z = -h - c / 2;
+    L.frontBoard.position.z = h + c / 2;
+    L.spineBack.scale.z = L.spineFront.scale.z = (h + c) / (this.halfT + c);
+    for (const band of this.headbands) {
+      band.scale.z = k;
+      band.position.z = Math.sign(band.position.z) * (h / 2);
+    }
   }
 
   /** Small striped silk headbands at the head and tail of the spine. */
@@ -134,11 +165,13 @@ export class BookModel {
     const mat = this.#mat({ map: tex, roughness: 0.5, metalness: 0 });
     const geo = new THREE.CylinderGeometry(0.11, 0.11, halfT - 0.06, 10, 1);
     geo.rotateX(Math.PI / 2);
+    this.headbands = [];
     for (const [parent, sign] of [[this.body, -1], [this.pivot, 1]]) {
       for (const y of [H / 2 + pageH / 2 + 0.02, H / 2 - pageH / 2 - 0.02]) {
         const m = new THREE.Mesh(geo, mat);
         m.position.set(this.spineGap + 0.14, y, (sign * halfT) / 2);
         parent.add(m);
+        this.headbands.push(m);
       }
     }
   }
@@ -158,6 +191,9 @@ export class BookModel {
   /** Front cover angle: 0 = closed, π = fully open. */
   setCoverAngle(angle) {
     this.pivot.rotation.y = -angle;
+    // The stacks settle flat only in the last part of the swing.
+    const o = Math.min(1, Math.max(0, (angle / Math.PI - 0.55) / 0.45));
+    this.setOpenness(o * o * (3 - 2 * o));
   }
 
   /** The series has no closure band; kept so the choreography stays generic. */

@@ -314,16 +314,42 @@ export function drawCover(design, { back = false } = {}) {
 }
 
 /** Endpapers: the same printed pattern throughout the series, in each volume's colour. */
-export function drawEndpaper(design) {
+export function drawEndpaper(design, { spineRight = false } = {}) {
   const { W, H } = SERIES;
-  const f = createFace(W, H, 20, design.seed + 11);
+  const f = createFace(W, H, 24, design.seed + (spineRight ? 13 : 11));
   const { ctx, P } = f;
+  // Turn-ins: the cover cloth (and the leather of the spine and corners) is
+  // wrapped over the board edges, and the endpaper is pasted down inside it.
+  // When the book lies open this border is what frames the pages.
+  const ti = 1.5; // width of the turn-in, cm
+  f.cloth(0, 0, W, H, design.cloth, 0.88);
+  const spineX = spineRight ? W - 3.1 : 0;
+  f.leather(spineX, 0, 3.1, ti, SERIES.leather, 0.72);
+  f.leather(spineX, H - ti, 3.1, ti, SERIES.leather, 0.72);
+  const foreX = spineRight ? 0 : W - 2.6;
+  for (const cy of [0, H - 2.6]) f.leather(foreX, cy, 2.6, 2.6, SERIES.leather, 0.72);
+  // The board's edge rolls over: a little darker where the cloth turns.
+  ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+  ctx.lineWidth = P(0.12);
+  ctx.strokeRect(P(0.06), P(0.06), P(W - 0.12), P(H - 0.12));
+
+  // The pastedown: paper laid over the turn-ins, with a faint lifted edge.
+  const x0 = spineRight ? ti : 0.1;
+  const x1 = spineRight ? W - 0.1 : W - ti;
+  ctx.fillStyle = 'rgba(0,0,0,0.16)';
+  ctx.fillRect(P(x0 - 0.05), P(ti - 0.05), P(x1 - x0 + 0.1), P(H - 2 * ti + 0.1));
   ctx.fillStyle = '#efe7d6';
-  ctx.fillRect(0, 0, P(W), P(H));
-  f.sctx.fillStyle = 'rgb(0,240,0)';
-  f.sctx.fillRect(0, 0, P(W), P(H));
+  ctx.fillRect(P(x0), P(ti), P(x1 - x0), P(H - 2 * ti));
+  f.sctx.fillStyle = 'rgb(0,235,0)';
+  f.sctx.fillRect(P(x0), P(ti), P(x1 - x0), P(H - 2 * ti));
+  f.hctx.fillStyle = 'rgb(150,150,150)';
+  f.hctx.fillRect(P(x0), P(ti), P(x1 - x0), P(H - 2 * ti));
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(P(x0), P(ti), P(x1 - x0), P(H - 2 * ti));
+  ctx.clip();
   ctx.strokeStyle = design.cloth;
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.3;
   ctx.lineWidth = P(0.03);
   // A quiet lattice of small arcs, like a printed paste paper.
   for (let y = 0.6; y < H; y += 1.2) {
@@ -333,8 +359,8 @@ export function drawEndpaper(design) {
       ctx.stroke();
     }
   }
-  ctx.globalAlpha = 1;
-  return f.finish({ normalStrength: 0.5 });
+  ctx.restore();
+  return f.finish({ normalStrength: 1.6 });
 }
 
 /**

@@ -32,6 +32,7 @@ const _a = new THREE.Vector3();
 const _b = new THREE.Vector3();
 const _q = new THREE.Quaternion();
 const OUT = new THREE.Vector3(0, 0, 1); // out of the shelf, towards the room
+const READING_LEAN = 7; // degrees
 
 /**
  * @param {BookModel} book
@@ -118,5 +119,9 @@ export function computeReadingPose(book, rig, size, { single, navPx = 52, footer
     .addScaledVector(n.up, -centreShift);
   const closed = centre.clone().addScaledVector(n.right, -W / 2);
   const open = single ? closed.clone() : centre.clone();
-  return { closed, open, quaternion: n.quaternion.clone(), distance: dist, pxPerCm };
+  // The book leans back a few degrees, as on a reading stand: the cover's
+  // border and the top edge of the page stack come into view above the paper.
+  const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(READING_LEAN));
+  const quaternion = n.quaternion.clone().multiply(lean);
+  return { closed, open, quaternion, distance: dist, pxPerCm };
 }
