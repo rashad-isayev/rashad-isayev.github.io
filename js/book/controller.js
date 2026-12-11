@@ -97,7 +97,7 @@ export class BookController extends EventTarget {
     const size = this.stage.size;
     const book = this.active;
     const navPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
-    const opts = { navPx, footerPx: 40 };
+    const opts = { navPx, footerPx: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--footer-h')) || 30 };
     // Two pages side by side unless that makes the text too small to read.
     let pose = computeReadingPose(book, this.rig, size, { ...opts, single: false });
     const textPx = (18 * pose.pxPerCm * book.page.height) / 760;
