@@ -14,7 +14,7 @@ export function buildLighting(scene, { quality = 'high' } = {}) {
   const hemi = new THREE.HemisphereLight('#fff3e2', '#7a6550', 0.62);
   scene.add(hemi);
 
-  const key = new THREE.SpotLight('#ffe2b8', 7.5, 0, 0.5, 0.6, 0);
+  const key = new THREE.SpotLight('#ffe2b8', 6.4, 0, 0.5, 0.6, 0);
   key.position.set(-150, 135, 170);
   key.target.position.set(4, 12, -14);
   key.map = windowCookieTexture();
@@ -37,7 +37,7 @@ export function buildLighting(scene, { quality = 'high' } = {}) {
     hemi,
     fill,
     setReading(amount) {
-      key.intensity = 7.5 * (1 - 0.35 * amount);
+      key.intensity = 6.4 * (1 - 0.35 * amount);
       hemi.intensity = 0.62 * (1 - 0.25 * amount);
     },
   };

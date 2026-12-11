@@ -27,7 +27,7 @@ export function paginate({ blocks, bookId, title, width, height, mode, context }
   let body = null;
 
   const newPage = (kind = 'flow') => {
-    page = makePage({ bookId, kind, width, height, runningHead: kind === 'flow' ? currentChapter : '' });
+    page = makePage({ bookId, kind, width, height, runningHead: kind === 'flow' ? currentChapter : '', bookTitle: title });
     body = page.querySelector('.page__body');
     host.appendChild(page);
     pages.push(page);
@@ -121,13 +121,13 @@ export function paginate({ blocks, bookId, title, width, height, mode, context }
   return { pages, chapters };
 }
 
-function makePage({ bookId, kind, width, height, runningHead }) {
+function makePage({ bookId, kind, width, height, runningHead, bookTitle }) {
   const el = document.createElement('article');
   el.className = `page page--${bookId} page--${kind}`;
   el.style.width = `${width}px`;
   el.style.height = `${height}px`;
   el.innerHTML = `
-    <p class="page__head" aria-hidden="true">${runningHead || ''}</p>
+    <p class="page__head" aria-hidden="true">${runningHead ? `<span class="rh-book">${bookTitle}</span><span class="rh-chapter">${runningHead}</span>` : ''}</p>
     <div class="page__body"></div>
     <p class="page__folio" aria-hidden="true"></p>`;
   return el;

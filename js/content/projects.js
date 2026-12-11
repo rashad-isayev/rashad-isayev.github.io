@@ -25,17 +25,18 @@ export default {
   title: 'Projects',
   blocks: [
     {
-      page: 'nameplate',
+      page: 'title',
       html: `
-        <div class="nameplate">
-          <p class="nameplate__label">This notebook belongs to</p>
-          <p class="nameplate__hand">${SITE.name}</p>
-          <dl class="nameplate__fields">
+        <div class="title-page">
+          <p class="title-page__over">Volume III</p>
+          <h1 class="title-page__name">Projects</h1>
+          <p class="title-page__line">Three projects, each with the brief, what I built, and what I took away from it.</p>
+          <div class="title-page__rule" aria-hidden="true"></div>
+          <dl class="title-page__facts">
             <div><dt>Course</dt><dd>${SITE.course}</dd></div>
             <div><dt>Where</dt><dd>${SITE.university}</dd></div>
             <div><dt>Term</dt><dd>Fall 2026</dd></div>
           </dl>
-          <p class="nameplate__note">Three projects, each with the brief, what I built, and what I took away from it.</p>
         </div>`,
     },
     { contents: true },

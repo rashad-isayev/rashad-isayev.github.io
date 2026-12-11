@@ -23,8 +23,8 @@ const volume = (id, n, title, subtitle, cloth, ribbon, T, seed) => ({
 });
 
 export const BOOK_DESIGNS = {
-  home: volume('home', 'I', 'Home', 'An introduction', '#2a374b', '#8f2f2a', 2.7, 11),
-  about: volume('about', 'II', 'About', 'An unfinished autobiography', '#2f4336', '#c39a3c', 4.3, 23),
+  home: volume('home', 'I', 'Home', 'An introduction', '#2a374b', '#c39a3c', 2.7, 11),
+  about: volume('about', 'II', 'About', 'An unfinished autobiography', '#2f4336', '#7a2e2a', 4.3, 23),
   projects: volume('projects', 'III', 'Projects', 'Coursework, SITE 1101', '#5a2a27', '#c39a3c', 3.6, 37),
   blog: volume('blog', 'IV', 'Blog', 'Notes and essays', '#7d6236', '#2a374b', 3.1, 41),
 };

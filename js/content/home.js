@@ -24,7 +24,7 @@ export default {
       page: 'title',
       html: `
         <div class="title-page">
-          <p class="title-page__over">A small library of</p>
+          <p class="title-page__over">Volume I</p>
           <h1 class="title-page__name">${SITE.name}</h1>
           <p class="title-page__line">${todo('One line about you, e.g. your programme and year at ADA University')}</p>
           <div class="title-page__rule" aria-hidden="true"></div>

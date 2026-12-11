@@ -75,9 +75,9 @@ class JournalController {
         <p class="exlibris__name hand">${this.journal.owner}</p>
       </div>
       <div class="exlibris__howto">
-        <p class="hand">This journal is not finished.</p>
-        <p class="hand">Things are tucked between its pages: a photograph, a letter, notes. Open them and the story gets written in.</p>
-        <p class="hand">One thing in every chapter is a keepsake. Its place is in the last chapter.</p>
+        <p class="journal-intro">This journal is not finished.</p>
+        <p class="journal-intro">Things are tucked between its pages: a photograph, a letter, notes. Open them and the story gets written in.</p>
+        <p class="journal-intro">One thing in every chapter is a keepsake. Its place is in the last chapter.</p>
       </div>
       <button type="button" class="ribbon" data-action="read-all">
         <span class="ribbon__label">Read without exploring</span>

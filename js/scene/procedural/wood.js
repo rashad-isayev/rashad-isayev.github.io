@@ -47,8 +47,9 @@ export function woodTextures(species = 'walnut', { size = 1024, seed = 5 } = {})
   if (cache.has(key)) return cache.get(key);
   const sp = SPECIES[species];
   const { noise2, fbm } = makeNoise(seed);
+  // The tile is 60 × 30 cm, so half as many pixels across the grain keeps them square.
   const W = size;
-  const H = size;
+  const H = size / 2;
   const color = canvas(W, H);
   const cctx = color.getContext('2d');
   const img = cctx.createImageData(W, H);
@@ -78,7 +79,7 @@ export function woodTextures(species = 'walnut', { size = 1024, seed = 5 } = {})
       // Broad tonal variation.
       const tone = fbm(u * 2, v * 3, 2, 3, 3);
       // Pores: short dashes along the grain.
-      const pn = noise2(u * 90, v * 520, 90, 520);
+      const pn = noise2(u * 90, v * 240, 90, 240);
       const pore = smooth(0.78 - sp.pores * 0.1, 0.9, pn);
 
       let t = 0.45 + (tone - 0.5) * 0.9;

@@ -58,11 +58,12 @@
   inset: 0;
   pointer-events: none;
 }
-/* Paper tone and window light, matched to the scene's key light. */
+/* Paper: one laid, slightly flecked stock for the whole series, lit from the upper left. */
 .page::before {
   background:
-    radial-gradient(120% 90% at 10% 0%, rgba(255, 248, 232, 0.55), rgba(255, 248, 232, 0) 60%),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0) 70%, rgba(80, 60, 30, 0.05));
+    radial-gradient(120% 90% at 10% 0%, rgba(255, 249, 236, 0.5), rgba(255, 249, 236, 0) 60%),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0) 70%, rgba(80, 60, 30, 0.05)),
+    var(--paper-grain);
   z-index: 0;
 }
 /* Curvature towards the binding. */
@@ -75,11 +76,17 @@
   margin: 0 0 18px;
   min-height: 16px;
   font-size: 11px;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.2em;
   text-transform: uppercase;
   color: var(--ink-faint);
   text-align: center;
 }
+/* Running heads: the volume on the left-hand page, the chapter on the right. */
+.page__head .rh-book { display: none; }
+.page--verso .page__head .rh-book { display: inline; }
+.page--verso .page__head .rh-chapter { display: none; }
+.spread.is-single .page__head .rh-book { display: none; }
+.spread.is-single .page__head .rh-chapter { display: inline; }
 .page__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -132,9 +139,9 @@
 
 .chapter-head { margin: 64px 0 34px; }
 .chapter-head__kicker {
-  margin: 0 0 10px !important;
-  font-size: 12px;
-  letter-spacing: 0.22em;
+  margin: 0 0 12px !important;
+  font-size: 11.5px;
+  letter-spacing: 0.24em;
   text-transform: uppercase;
   color: var(--ink-faint);
   text-indent: 0 !important;
@@ -142,9 +149,9 @@
 }
 .chapter-head__title {
   margin: 0;
-  font-size: 2.05em;
-  line-height: 1.12;
-  font-weight: 420;
+  font-size: 2.1em;
+  line-height: 1.1;
+  font-weight: 400;
   font-variation-settings: "opsz" 60;
   letter-spacing: -0.01em;
 }
@@ -337,45 +344,40 @@
 }
 
 /* --------------------------------------------------------------------------
-   Book themes
+   The series: one paper and one typographic system for all four volumes.
+   Each volume differs only in its accent, taken from its cloth.
    -------------------------------------------------------------------------- */
+.page--home { --vol: #2a374b; }
+.page--about { --vol: #2f4336; }
+.page--projects { --vol: #6a302c; }
+.page--blog { --vol: #6b5230; }
 
-/* Home: clean, airy pages with ink-blue accents. */
-.page--home { background-color: #f8f4eb; }
-.page--home .chapter-head__title { color: var(--ink-blue); }
+.chapter-head__title { color: var(--vol, var(--ink)); }
+.chapter-head::after { background: var(--vol, currentColor); opacity: 0.55; }
 
-/* Projects: a lab notebook on 5 mm grid paper. */
-.page--projects {
-  background-color: #f6f6f1;
-  background-image:
-    linear-gradient(rgba(70, 110, 120, 0.11) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(70, 110, 120, 0.11) 1px, transparent 1px);
-  background-size: 19px 19px;
-  background-position: -1px -1px;
-}
-.page--projects .chapter-head__kicker,
-.page--projects .page__head,
-.page--projects .page__body h3,
-.page--projects figcaption { font-family: var(--mono); }
-.page--projects .chapter-head__title { font-weight: 500; }
-.page--projects .page__body h3 { font-weight: 500; letter-spacing: 0.08em; }
-.page--projects figure { position: relative; padding: 8px 8px 0; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18); }
-.page--projects figure::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 50%;
-  width: 84px;
-  height: 22px;
-  transform: translateX(-50%) rotate(-2deg);
-  background: rgba(214, 200, 150, 0.6);
-  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.06);
-}
-.page--projects figcaption { padding: 4px 2px 8px; }
+/* Projects: documentation plates with a keyline, captions set small. */
+.page--projects .page__body figure { padding: 10px; border: 1px solid rgba(42, 37, 32, 0.16); background: rgba(255, 253, 247, 0.55); }
+.page--projects .page__body figcaption { margin-top: 9px; font-size: 0.7em; letter-spacing: 0.01em; }
+.page--projects .page__body figcaption::before { content: "Plate · "; font-variant: small-caps; letter-spacing: 0.08em; color: var(--ink-faint); }
 
-/* About: cream journal paper. Further styles live in about.css. */
-.page--about { background-color: #f4ebd8; }
-.page--about .chapter-head__title { font-style: italic; font-weight: 380; }
+/* Blog: long-form reading. */
+.page__body blockquote { margin: 0.8em 0 0.9em 1.2em; padding-left: 0.9em; border-left: 1px solid var(--vol, var(--rule)); font-style: italic; color: var(--ink-soft); }
+.page__body blockquote p { text-indent: 0; }
+.page__body pre.code { margin: 0.8em 0; padding: 10px 12px; font-family: var(--mono); font-size: 0.68em; line-height: 1.5; white-space: pre-wrap; background: rgba(42, 37, 32, 0.045); }
+.page__body h3.minor { text-transform: none; letter-spacing: 0; font-style: italic; font-weight: 500; font-size: 0.95em; }
+.page__body .section-break,
+.page__body .end-mark { margin: 0.9em 0; text-align: center !important; text-indent: 0 !important; color: var(--vol, var(--ink-faint)); letter-spacing: 0.4em; }
+.page__body .end-mark { letter-spacing: 0; font-size: 1.1em; }
+.contents__summary { margin: 4px 0 0 !important; font-size: 0.8em; line-height: 1.45; font-style: italic; color: var(--ink-soft); text-indent: 0 !important; text-align: left !important; }
+
+/* Blog with no articles yet: an empty contents page, set with care. */
+.blog-empty { margin: 0; display: flex; flex-direction: column; height: 100%; }
+.blog-empty__lines { list-style: none; margin: 0 0 54px; padding: 0; opacity: 0.55; }
+.blog-empty__lines li { display: grid; grid-template-columns: 1.6em 1fr 1.6em; align-items: end; height: 2.1em; }
+.blog-empty__lines li span:first-child { border-bottom: 1px solid rgba(42, 37, 32, 0.25); width: 1em; }
+.blog-empty__lines li .contents__dots { border-bottom: 1px dotted rgba(42, 37, 32, 0.3); transform: none; }
+.blog-empty__note { margin: 0 !important; text-align: center !important; font-style: italic; font-size: 1.12em; color: var(--ink); }
+.blog-empty__sub { margin: 12px auto 0 !important; max-width: 20em; text-align: center !important; font-size: 0.82em; line-height: 1.5; color: var(--ink-soft); }
 
 /* --------------------------------------------------------------------------
    Composed pages
@@ -397,7 +399,7 @@
   line-height: 1.05;
   font-weight: 400;
   font-variation-settings: "opsz" 72;
-  color: var(--ink-blue);
+  color: var(--vol, var(--ink-blue));
   letter-spacing: -0.01em;
 }
 .title-page__line { margin: 22px auto 0; max-width: 22em; font-style: italic; color: var(--ink-soft); line-height: 1.45; }
@@ -408,6 +410,13 @@
 .link-list li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .colophon { margin-top: 2.2em !important; font-size: 0.78em; line-height: 1.5; color: var(--ink-soft); text-indent: 0 !important; font-style: italic; }
 kbd { font-family: var(--mono); font-size: 0.8em; padding: 1px 5px; border: 1px solid var(--rule); border-radius: 3px; background: rgba(255,255,255,0.5); }
+
+/* Title-page facts (Projects): a small, ruled colophon table. */
+.title-page__facts { margin: 0 auto; max-width: 21em; display: grid; gap: 0; text-align: left; font-size: 14px; }
+.title-page__facts div { display: grid; grid-template-columns: 5.5em 1fr; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--rule); }
+.title-page__facts div:last-child { border-bottom: 1px solid var(--rule); }
+.title-page__facts dt { font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
+.title-page__facts dd { margin: 0; color: var(--ink-soft); }
 
 /* Projects: name plate and "next entry" */
 .nameplate { margin: auto 0; padding: 34px 30px; background: rgba(255,255,255,0.75); border: 1px solid rgba(38,38,38,0.4); outline: 1px solid rgba(38,38,38,0.4); outline-offset: 5px; }

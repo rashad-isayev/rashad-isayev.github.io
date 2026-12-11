@@ -7,6 +7,9 @@
 .page--about.page--fixed .page__body { font-size: 15px; line-height: 1.5; }
 .spread.is-single .page--about.page--fixed .page__body { font-size: 16px; }
 
+/* The journal's own introduction is set, not handwritten. */
+.journal-intro { margin: 0 0 0.7em !important; font-style: italic; font-size: 15px; line-height: 1.55; color: var(--ink-soft); text-indent: 0 !important; text-align: left !important; }
+
 .hand {
   font-family: var(--hand);
   font-weight: 500;
@@ -40,9 +43,9 @@
   background: rgba(255, 252, 244, 0.6);
 }
 .exlibris__ex { margin: 0 !important; font-size: 12px; letter-spacing: 0.34em; text-transform: uppercase; color: var(--ink-soft); }
-.exlibris__name { margin: 8px 0 0 !important; font-size: 38px; }
+.exlibris__name { margin: 8px 0 0 !important; font-family: var(--serif) !important; font-style: italic; font-weight: 400 !important; font-size: 30px; color: var(--vol) !important; font-variation-settings: "opsz" 48; }
 .exlibris__howto { margin: 46px 50px 0 0; }
-.exlibris__howto p { margin: 0 0 12px !important; font-size: 22px; color: #2c3a5c; }
+.exlibris__howto p { margin: 0 0 12px !important; }
 .exlibris__reset {
   margin-top: auto;
   align-self: flex-start;
@@ -638,9 +641,9 @@
   position: absolute;
   left: 0;
   top: 56px;
-  font-family: var(--hand);
-  font-size: 19px;
-  color: rgba(35, 51, 87, 0.45);
+  font-style: italic;
+  font-size: 15px;
+  color: rgba(42, 37, 32, 0.42);
 }
 .spread.is-single .jwritten.is-empty::after { content: "Waiting for what you find on the previous page."; }
 

@@ -17,7 +17,7 @@ export const SERIES = {
   W: 17,
   H: 25,
   board: 0.32,
-  leather: '#3b2b21',
+  leather: '#33241b',
   foil: '#caa765',
   paper: '#f4eee1',
   edge: '#ece3cf',
@@ -241,7 +241,7 @@ export function createFace(wcm, hcm, ppc, seed = 1) {
 export function drawSpine(design, T) {
   const { H, bands } = SERIES;
   const f = createFace(T, H, 72, design.seed);
-  f.leather(0, 0, T, H, SERIES.leather, 0.55);
+  f.leather(0, 0, T, H, SERIES.leather, 0.72);
   // Rounded spine: darker towards both joints.
   f.shade(0, 0, T * 0.32, H, 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0)');
   f.shade(T * 0.68, 0, T * 0.32, H, 'rgba(0,0,0,0)', 'rgba(0,0,0,0.32)');
@@ -249,7 +249,7 @@ export function drawSpine(design, T) {
   // Title label: a panel of coloured leather between the 2nd and 3rd band.
   const ly = bands[1] + 0.55;
   const lh = bands[2] - bands[1] - 1.1;
-  f.leather(0.25, ly, T - 0.5, lh, design.cloth, 0.5);
+  f.leather(0.25, ly, T - 0.5, lh, design.cloth, 0.62);
   f.box(0.25, ly, T - 0.5, lh, 0.025, { foil: false, depth: 40 });
   f.text(design.title.toUpperCase(), T / 2, ly + lh / 2, Math.min(0.95, T * 0.34), { rotate: Math.PI / 2, track: 0.22, weight: 600 });
   // Volume numeral in the second compartment.
@@ -285,13 +285,13 @@ export function drawCover(design, { back = false } = {}) {
       c.clip();
     };
     for (const c of [f.ctx, f.hctx, f.sctx]) tri(c);
-    f.leather(Math.min(sx, sx + dir * 3.4), Math.min(cy, cy + ydir * 3.4), 3.4, 3.4, SERIES.leather, 0.55);
+    f.leather(Math.min(sx, sx + dir * 3.4), Math.min(cy, cy + ydir * 3.4), 3.4, 3.4, SERIES.leather, 0.72);
     for (const c of [f.ctx, f.hctx, f.sctx]) c.restore();
     f.rule(sx + dir * 3.4, cy, sx, cy + ydir * 3.4, 0.03, { foil: false, depth: 50 });
   }
   // Leather over the spine side, with a gilt fillet where it meets the cloth.
   const lx = back ? W - lw : 0;
-  f.leather(lx, 0, lw, H, SERIES.leather, 0.55);
+  f.leather(lx, 0, lw, H, SERIES.leather, 0.72);
   const fx = back ? W - lw : lw;
   f.rule(fx, 0, fx, H, 0.035);
   // Joint: the groove the cover hinges on, right beside the spine.
