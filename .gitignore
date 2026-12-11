@@ -1,0 +1,20 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Local tooling and agent settings
+.claude/
+node_modules/
+tools/.cache/
+
+# Secrets (never commit)
+.env
+.env.*
+*.pem
+
+# Conversation exports are submitted separately, not published
+conversation-export/
+*.jsonl
