@@ -44,7 +44,7 @@ export function paginate({ blocks, bookId, title, width, height, mode, context }
         page.querySelector('.page__head').textContent = '';
         page.classList.add('page--chapter-start');
         if (block.id) page.id = `${bookId}-${block.id}`;
-        chapters.push({ title: block.chapter, id: block.id, kicker: block.kicker, page: pages.length });
+        chapters.push({ title: block.chapter, id: block.id, kicker: block.kicker, summary: block.summary, page: pages.length });
         const head = document.createElement('header');
         head.className = 'chapter-head';
         head.innerHTML = `${block.kicker ? `<p class="chapter-head__kicker">${block.kicker}</p>` : ''}<h2 class="chapter-head__title">${block.chapter}</h2>`;
@@ -209,6 +209,7 @@ function renderContents(chapters, bookId, title) {
               <span class="contents__dots" aria-hidden="true"></span>
               <span class="contents__page">${c.page}</span>
             </a>
+            ${c.summary ? `<p class="contents__summary">${c.summary}</p>` : ''}
           </li>`
         )
         .join('')}

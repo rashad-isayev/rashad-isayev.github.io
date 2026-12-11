@@ -3,12 +3,12 @@
  * refresh and works on GitHub Pages (which has no server-side routing).
  *
  *   #/              the bookshelf
- *   #/home          the Home book, open
+ *   #/home          the Home book, open (likewise #/about, #/projects, #/blog)
  *   #/about/7       the About book, open at page 7
  *   #/read          the plain, fully accessible version of everything
  *   #/read/projects the plain version, scrolled to Projects
  */
-export const BOOK_IDS = ['home', 'about', 'projects'];
+export const BOOK_IDS = ['home', 'about', 'projects', 'blog'];
 
 export function parseHash(hash = location.hash) {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);

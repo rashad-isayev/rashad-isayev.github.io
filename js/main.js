@@ -6,6 +6,7 @@ import { Sound } from './ui/sound.js';
 import home from './content/home.js';
 import about from './content/about.js';
 import projects from './content/projects.js';
+import blog from './content/blog.js';
 
 /**
  * Entry point.
@@ -14,7 +15,7 @@ import projects from './content/projects.js';
  * 2. Build the 3D library — or, without WebGL, show the plain reader, which
  *    contains every book in full.
  */
-const CONTENTS = { home, about, projects };
+const CONTENTS = { home, about, projects, blog };
 
 async function loadFonts() {
   const faces = [

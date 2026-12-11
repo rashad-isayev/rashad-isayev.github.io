@@ -39,10 +39,11 @@ export default {
     `<p>${todo('What you are looking for next: internships, collaborations, areas you want to grow in')}</p>`,
 
     { chapter: 'On this shelf', kicker: 'How to read this library', id: 'guide' },
-    `<p class="lead">This portfolio is a bookshelf. Each book is one part of it, and you can take any of them down, read it and put it back.</p>`,
+    `<p class="lead">This portfolio is a bookshelf. Four volumes of one series hold its parts, and you can take any of them down, read it and put it back.</p>`,
     `<p>You are holding <em>Home</em>, the introduction.</p>`,
     `<p>${bookLink('about', 'About')} is a journal I have not finished writing. Some of its pages hold photographs, letters and notes tucked between them. Open them and the journal fills in the story of my background, education and activities. If you would rather just read it, the ribbon on its first page shows everything at once.</p>`,
-    `<p>${bookLink('projects', 'Projects')} is a lab notebook with the three projects from SITE 1101: Logic Gates, Hour of Code and Robotics.</p>`,
+    `<p>${bookLink('projects', 'Projects')} documents the three projects from SITE 1101: Logic Gates, Hour of Code and Robotics.</p>`,
+    `<p>${bookLink('blog', 'Blog')} is where my articles will be bound as I write them.</p>`,
     `<h3>Getting around</h3>`,
     `<ul>
        <li>Turn pages with the arrow keys, the page corners, or by swiping.</li>

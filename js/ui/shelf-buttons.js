@@ -9,9 +9,10 @@ import * as THREE from 'three';
  * the focus ring is drawn around the book's actual position.
  */
 const LABELS = {
-  home: { name: 'Home', hint: 'introduction' },
-  about: { name: 'About', hint: 'an interactive, unfinished autobiography' },
-  projects: { name: 'Projects', hint: 'course projects notebook' },
+  home: { name: 'Home', hint: 'volume I, an introduction' },
+  about: { name: 'About', hint: 'volume II, an interactive, unfinished autobiography' },
+  projects: { name: 'Projects', hint: 'volume III, course projects' },
+  blog: { name: 'Blog', hint: 'volume IV, articles' },
 };
 
 export class ShelfButtons {
