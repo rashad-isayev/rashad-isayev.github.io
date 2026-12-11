@@ -1,29 +1,88 @@
 /**
- * Optional sound effects, off by default.
+ * Music and sound, off by default, with one control.
  *
- * Every sound is synthesised with the Web Audio API (filtered noise and short
- * tones), so there are no audio files to download or license. The audio
- * context is only created when the visitor turns sound on, which is also the
- * user gesture browsers require before playing audio.
+ * Music: "Reading Room", an original piece for solo piano composed and
+ * rendered for this site (tools/music/). It loops by starting each
+ * repetition exactly one loop-length after the last, so the previous
+ * repetition's reverb rings into the next and there is no seam. It fades in
+ * and out, and it keeps playing while books are opened and closed.
+ *
+ * Effects (pages, the book sliding, the cover) are synthesised with the
+ * Web Audio API, set below the music.
+ *
+ * The visitor's choice is remembered. Browsers only allow audio after a
+ * user gesture, so when the choice was "on" the music starts at the first
+ * click, tap or key press on the page; nothing tries to get round that.
  */
+const PREF = 'rashad-library:sound';
+const MUSIC_URL = 'assets/audio/reading-room.m4a';
+const LOOP = 87.2727; // seconds: 24 bars of 4/4 at 66 bpm (see tools/music/compose.mjs)
+const MUSIC_LEVEL = 0.26;
+const EFFECTS_LEVEL = 0.32;
+
 export class Sound {
   constructor(button) {
     this.button = button;
     this.enabled = false;
     this.ctx = null;
     this.noise = null;
+    this.music = null; // { buffer, gain, sources, next, timer }
     button?.addEventListener('click', () => this.toggle());
+
+    let saved = null;
+    try {
+      saved = localStorage.getItem(PREF);
+    } catch {
+      /* storage unavailable */
+    }
+    if (saved === 'on') {
+      // Show the remembered choice now; start at the first gesture.
+      this.enabled = true;
+      this.#label();
+      const start = (e) => {
+        if (e.target?.closest?.('#sound-toggle')) return; // the button handles itself
+        window.removeEventListener('pointerdown', start, true);
+        window.removeEventListener('keydown', start, true);
+        if (this.enabled) this.#start();
+      };
+      window.addEventListener('pointerdown', start, true);
+      window.addEventListener('keydown', start, true);
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!this.ctx || !this.enabled) return;
+      if (document.hidden) this.ctx.suspend();
+      else this.ctx.resume();
+    });
   }
 
   toggle() {
     this.enabled = !this.enabled;
-    if (this.enabled && !this.ctx) this.#init();
-    this.ctx?.resume?.();
-    this.button.setAttribute('aria-pressed', String(this.enabled));
-    const label = `Sound effects: ${this.enabled ? 'on' : 'off'}`;
-    this.button.setAttribute('aria-label', label);
-    this.button.title = label;
-    if (this.enabled) this.play('reveal');
+    try {
+      localStorage.setItem(PREF, this.enabled ? 'on' : 'off');
+    } catch {
+      /* storage unavailable */
+    }
+    this.#label();
+    if (this.enabled) {
+      this.#start();
+      this.play('reveal');
+    } else {
+      this.#fadeOutMusic();
+    }
+  }
+
+  #label() {
+    this.button?.setAttribute('aria-pressed', String(this.enabled));
+    const label = `Music and sound: ${this.enabled ? 'on' : 'off'}`;
+    this.button?.setAttribute('aria-label', label);
+    if (this.button) this.button.title = label;
+  }
+
+  #start() {
+    if (!this.ctx) this.#init();
+    if (!this.ctx) return;
+    this.ctx.resume();
+    this.#startMusic();
   }
 
   #init() {
@@ -31,7 +90,7 @@ export class Sound {
     if (!AC) return;
     this.ctx = new AC();
     this.master = this.ctx.createGain();
-    this.master.gain.value = 0.5;
+    this.master.gain.value = EFFECTS_LEVEL;
     this.master.connect(this.ctx.destination);
     // One second of white noise, reused by every paper-like sound.
     const len = this.ctx.sampleRate;
@@ -39,6 +98,82 @@ export class Sound {
     const data = this.noise.getChannelData(0);
     for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
   }
+
+  /* ------------------------------------------------------------- music */
+
+  async #startMusic() {
+    const ctx = this.ctx;
+    if (!this.music) {
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.connect(ctx.destination);
+      this.music = { buffer: null, gain, sources: [], next: 0, timer: 0, fading: 0, loading: null };
+    }
+    const m = this.music;
+    if (!m.buffer) {
+      m.loading ??= fetch(MUSIC_URL)
+        .then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(r.status))))
+        .then((data) => new Promise((resolve, reject) => ctx.decodeAudioData(data, resolve, reject)))
+        .then((buffer) => (m.buffer = buffer))
+        .catch(() => null); // music is a nicety: the site works without it
+      await m.loading;
+      if (!m.buffer || !this.enabled) return;
+    }
+    // Switched back on during a fade-out: keep the same performance going.
+    clearTimeout(m.fading);
+    m.fading = 0;
+    // Fade in from wherever the level is.
+    const now = ctx.currentTime;
+    m.gain.gain.cancelScheduledValues(now);
+    m.gain.gain.setValueAtTime(m.gain.gain.value, now);
+    m.gain.gain.linearRampToValueAtTime(MUSIC_LEVEL, now + 4);
+    if (!m.sources.length) {
+      m.next = now + 0.15;
+      this.#scheduleMusic();
+    }
+    clearInterval(m.timer);
+    m.timer = setInterval(() => this.#scheduleMusic(), 1000);
+  }
+
+  /** Keeps one repetition queued ahead, each exactly LOOP after the last. */
+  #scheduleMusic() {
+    const m = this.music;
+    const ctx = this.ctx;
+    if (!m?.buffer) return;
+    m.sources = m.sources.filter((s) => s.endsAt > ctx.currentTime);
+    while (m.next < ctx.currentTime + 4) {
+      const src = ctx.createBufferSource();
+      src.buffer = m.buffer;
+      src.connect(m.gain);
+      src.start(m.next);
+      src.endsAt = m.next + m.buffer.duration;
+      m.sources.push(src);
+      m.next += LOOP;
+    }
+  }
+
+  #fadeOutMusic() {
+    const m = this.music;
+    if (!m || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    m.gain.gain.cancelScheduledValues(now);
+    m.gain.gain.setValueAtTime(m.gain.gain.value, now);
+    m.gain.gain.linearRampToValueAtTime(0, now + 1.6);
+    clearInterval(m.timer);
+    m.fading = setTimeout(() => {
+      m.fading = 0;
+      for (const s of m.sources) {
+        try {
+          s.stop();
+        } catch {
+          /* already stopped */
+        }
+      }
+      m.sources = [];
+    }, 1800);
+  }
+
+  /* ----------------------------------------------------------- effects */
 
   play(name) {
     if (!this.enabled || !this.ctx) return;
