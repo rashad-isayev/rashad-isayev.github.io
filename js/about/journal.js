@@ -1,5 +1,6 @@
 import { JournalState } from './journal-state.js';
 import { buildObject, setOpen, inkify, KEEPSAKE_SVG } from './objects.js';
+import { prefersReducedMotion } from '../core/math.js';
 
 /**
  * Builds the About journal as composed pages and connects discoveries to
@@ -372,6 +373,12 @@ class JournalController {
   #flyKeepsake(key, objEl) {
     const spread = objEl.closest('.spread');
     if (!spread) return;
+    this.context.announce?.(`Found ${this.journal.keepsakes[key]}. It has been placed in the last chapter.`);
+    const note = document.createElement('p');
+    note.className = 'keepsake-note hand';
+    note.textContent = `${this.journal.keepsakes[key]}, tucked into the last chapter →`;
+    objEl.closest('.jpage')?.appendChild(note);
+    if (prefersReducedMotion()) return;
     const ks = document.createElement('div');
     ks.className = 'keepsake-flight';
     ks.innerHTML = KEEPSAKE_SVG[key];
@@ -390,12 +397,6 @@ class JournalController {
       { duration: 2000, delay: 500, easing: 'cubic-bezier(0.5, 0, 0.3, 1)', fill: 'both' }
     );
     anim.finished.then(() => ks.remove()).catch(() => ks.remove());
-
-    const note = document.createElement('p');
-    note.className = 'keepsake-note hand';
-    note.textContent = `${this.journal.keepsakes[key]}, tucked into the last chapter →`;
-    objEl.closest('.jpage')?.appendChild(note);
-    this.context.announce?.(`Found ${this.journal.keepsakes[key]}. It has been placed in the last chapter.`);
   }
 }
 

@@ -140,6 +140,7 @@ a { color: inherit; }
   list-style: none;
 }
 .site-nav__links a {
+  white-space: nowrap;
   position: relative;
   display: inline-block;
   padding: 6px 0;
@@ -170,6 +171,8 @@ a { color: inherit; }
   background: var(--rule);
 }
 
+.short-label { display: none; }
+@media (max-width: 720px) { .short-label { display: inline; } }
 .site-nav__tools { display: flex; align-items: center; gap: 4px; }
 
 .icon-button {
@@ -240,6 +243,7 @@ a { color: inherit; }
   .site-nav__links a { font-size: 11px; letter-spacing: 0.1em; }
   .site-nav__links ul { gap: 12px; }
   .site-nav__sep { display: none; }
+  .long-label { display: none; }
   .site-footer { font-size: 11px; }
   .site-footer__line span:nth-child(n+2) { display: none; }
 }
@@ -253,6 +257,8 @@ a { color: inherit; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
   }
 }

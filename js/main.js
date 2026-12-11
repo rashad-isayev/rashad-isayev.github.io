@@ -2,6 +2,7 @@ import { supportsWebGL } from './scene/stage.js';
 import { Router } from './app/router.js';
 import { PlainReader } from './ui/plain-reader.js';
 import { Navigation } from './ui/navigation.js';
+import { Sound } from './ui/sound.js';
 import home from './content/home.js';
 import about from './content/about.js';
 import projects from './content/projects.js';
@@ -32,7 +33,9 @@ async function boot() {
   await loadFonts();
   const router = new Router();
   const status = document.getElementById('sr-status');
+  const sound = new Sound(document.getElementById('sound-toggle'));
   const context = {
+    sound: (name) => sound.play(name),
     // Lets pages (the About journal) tell screen-reader users what changed.
     announce: (message) => {
       status.textContent = '';
@@ -47,6 +50,7 @@ async function boot() {
     // scroll to each book instead of opening it.
     document.body.dataset.mode = 'fallback';
     document.getElementById('stage').hidden = true;
+    document.getElementById('sound-toggle').hidden = true;
     const showPlain = (route) => plain.show(route.id);
     router.addEventListener('change', (e) => showPlain(e.detail.route));
     showPlain(router.route);
@@ -69,6 +73,9 @@ async function boot() {
     hooks: { reader, onStateChange: (s) => nav.onBookState(s) },
   }).init();
   window.__library = app; // handy for debugging in the console
+  app.controller.addEventListener('moment', (e) => {
+    if (e.detail.direction > 0 || e.detail.name === 'slide') sound.play(e.detail.name);
+  });
 
   const applyView = (route) => {
     if (route.view === 'plain') plain.show(route.id);
