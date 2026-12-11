@@ -76,7 +76,7 @@ body[data-mode="reading"] .shelf-buttons { visibility: hidden; }
 .stage__hint {
   position: absolute;
   left: 50%;
-  bottom: calc(var(--footer-h) + 22px);
+  bottom: calc(var(--footer-h) + 9vh);
   transform: translateX(-50%);
   margin: 0;
   padding: 6px 14px;
