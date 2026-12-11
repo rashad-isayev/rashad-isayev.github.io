@@ -8,10 +8,13 @@ My personal portfolio for **SITE 1101: Principles of Information Systems** at AD
 
 ## The concept
 
-- **The bookshelf is the interface.** The first thing you see is the shelf, not a landing page. Three books stand among other books: **Home**, **About** and **Projects**.
-- **First-person view.** Moving the mouse turns your head slightly, like looking along a real shelf. Near and far objects move differently (true parallax), so the books show their depth. On touch screens you look around by dragging.
+- **The bookshelf is the interface.** The site opens on the shelf with every book closed, not on a landing page or an open book. Four volumes of one bound series stand together between brass bookends: **I Home**, **II About**, **III Projects** and **IV Blog**.
+- **First-person view.** You stand in front of a wall of built-in walnut bookcases, and the mouse sets where you look: the camera turns up to 7° left or right and 4.5° up or down around a fixed eye position, with no roll. The room stays still and is larger than the screen, so looking around reveals the neighbouring bays, the shelves above and below, and the cupboards. On touch screens you look around by dragging.
+- **A believable room.** Walnut uprights, shelves with deep front lips hiding a strip of warm light, grasscloth back panels, frame-and-panel cupboards with brass pulls, a cornice. Several hundred other books in believable runs (numbered sets, cloth, jackets, paperbacks, archive boxes, stacks lying flat) fill the shelves.
+- **One series, one design.** The four portfolio books share their size, quarter binding (dark goatskin spine and corners, cloth sides), raised bands, gilt lettering and volume numbers; only the cloth colour and thickness differ. Inside, they share one paper and one typographic system.
 - **Books behave like objects.** Hovering slides a book a little forward. Clicking pulls it out of the shelf, brings it towards you, turns it to face you, and opens the cover. Closing (**Put back**, **Escape** or clicking the room) reverses the same movement.
-- **Real pages.** The text inside is real HTML, laid out on two facing pages with folios, running heads and a table of contents. Pages turn as leaves around the spine.
+- **Real pages.** The text inside is real HTML, laid out on two facing pages with folios, running heads (the volume on the left, the chapter on the right) and a table of contents. Pages turn as leaves around the spine.
+- **The Blog** collects articles written in Markdown (see *Writing an article* below). Until the first one is published it opens on an empty contents page that says so.
 - **The About book is a game of discovery** (see below).
 
 ## The About book: an interactive autobiography
@@ -48,14 +51,14 @@ The About book, *an unfinished autobiography*, is a journal with things tucked b
 
 ## Accessibility
 
-- **Navigation that is always available.** A menu (Home, About, Projects, Read plainly), a footer and a GitHub link stay on screen whatever the 3D scene is doing.
+- **Navigation that is always available.** A menu (Home, About, Projects, Blog, Read plainly), a footer and a GitHub link stay on screen whatever the 3D scene is doing.
 - **Addresses for every page.** Every book and page has its own address (`#/about/5`), so refreshing, sharing a link or using the back button works.
 - **Keyboard:**
   - Tab moves through the books on the shelf, and Enter opens one.
   - Arrow keys, Page Up/Down and Home/End turn pages; Escape puts the book back.
   - Every hotspot in the About book is a real button.
 - **A plain version.** **Read plainly** (`#/read`) shows every book, including the whole autobiography, as one ordinary scrollable document. It is also the entire site when the browser has no WebGL.
-- **Reduced motion** is respected: no head movement, near-instant book movement, no flourishes.
+- **Reduced motion** is respected: the view does not move, books move almost instantly, no flourishes.
 - **Small screens** get one page at a time, swipe to turn, and a touch-friendly control bar.
 - **Sound effects** are off by default and can be switched on in the menu.
 
@@ -65,7 +68,9 @@ Plain HTML, CSS and JavaScript (ES modules), with no build step. It is served as
 
 The **hybrid** approach:
 
-- **Three.js (WebGL)** draws the room, shelf and books, with real geometry, lighting and shadows. All surfaces (oak, plaster, linen, leather, book cloth, paper edges) are painted procedurally on canvases at load time, so there are no texture images to download.
+- **Three.js (WebGL)** draws the room, shelves and books, with real geometry, lighting and shadows. Every material is generated in the browser at load time, so there are no texture images to download: walnut with growth rings, pores and colour streaks; cloth weave and goatskin grain; gilt lettering pressed into the covers; paper edges; grasscloth. Each comes with a normal map (relief that catches the light) and a roughness map, so foil shines while cloth and leather stay matte.
+- **Built like furniture.** Boards are rounded-edge prisms whose texture coordinates run along their length, so the grain follows each piece. Books have rounded spines, boards that overhang the pages, a concave fore-edge, headbands and a stained top edge. Each shelf of the library is one mesh with one texture atlas, so hundreds of books cost a few draw calls.
+- **Light.** A soft, shadow-casting key light from the upper left, a dim sky fill and a faint environment for reflections. The light from the strips under the shelves, and the soft shadows where panels meet shelves, are baked into the back panels.
 - **CSS3DRenderer** places the book's pages, which are ordinary HTML elements, into the same 3D scene with the same camera. The text sits exactly on the 3D paper, yet stays selectable, accessible and searchable.
 - **Rendering on demand.** Frames are drawn only while something moves. When the scene is still, nothing is rendered.
 
@@ -75,12 +80,15 @@ css/                  base (tokens, menu, footer), stage, book pages, About jour
 js/main.js            entry point: fonts, routing, 3D or plain fallback
 js/core/math.js       easing, springs (critically damped), small helpers
 js/app/               App (wires everything), render loop, hash router, pointer/touch input
-js/scene/             renderer + CSS3D layer, room and shelf, lighting, camera rig,
-                      book geometry, book designs, procedural textures
+js/scene/             renderer + CSS3D layer, room (bookcase, cupboards, objects),
+                      shelf rows, lighting, camera rig, book model and series designs,
+                      cover artwork, geometry helpers
+js/scene/procedural/  noise, wood, and normal-map generation
 js/book/              opening/closing choreography, interaction state machine,
                       pagination, reader (page placement and page turns)
 js/about/             About journal: discovery state, the ten objects, progression logic
-js/content/           the text of the three books (edit these to change the content)
+js/content/           the text of the four books (edit these to change the content);
+                      blog/posts.js holds the articles, markdown.js renders them
 js/ui/                menu state, keyboard buttons over the books, plain reader, sound
 assets/               fonts (self-hosted, OFL) and the favicon
 vendor/three/         Three.js r187 bundle (+ CSS3DRenderer, RoomEnvironment), MIT
@@ -93,6 +101,10 @@ tools/                local dev server; script that rebuilds the vendor bundle
 - **An explicit state machine.** The states are `idle → opening → open → closing`. It ignores duplicate clicks, and when you choose another book it queues that book until the current one is back on the shelf.
 - **Stable hover.** Hover is detected against fixed, invisible boxes at each book's shelf position, not against the moving book. A book that slides forward can therefore never slide out from under the cursor and flicker.
 - **Typeset pagination.** Content is flowed into fixed-size pages and split between words, so pages fill like a typeset book. The table of contents is filled in once page numbers are known.
+
+## Writing an article
+
+Articles live in `js/content/blog/posts.js`. Add an entry with a `slug`, `title`, `date` (YYYY-MM-DD), optional `category`, a one-sentence `summary` and the `body` in Markdown (paragraphs, `##` headings, emphasis, links, images, quotations, lists, code blocks). The Blog book sorts articles by date, lists them on its contents page and flows each one across as many pages as it needs. Images go in `assets/images/blog/`.
 
 ## Running locally
 
