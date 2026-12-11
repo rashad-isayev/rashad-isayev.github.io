@@ -4,30 +4,34 @@ import { Spring, clamp, lerp } from '../core/math.js';
 /**
  * First-person viewpoint.
  *
- * The visitor stands in front of the shelf. The cursor sets where they are
- * looking: the camera turns a few degrees towards it (yaw/pitch) and the head
- * shifts a couple of centimetres in the same direction. The rotation alone
- * would look like a flat pan; the small shift is what makes the near shelf
- * edge move against the books and the back wall, i.e. real parallax.
+ * The visitor stands still in front of the bookcase; only their gaze moves.
+ * The cursor sets where they look: the camera turns around its own position
+ * (yaw left/right, pitch up/down, never roll), so the room stays fixed in
+ * space and turning towards an edge brings new parts of it into view.
+ * A head movement of about a centimetre accompanies the turn, as it does
+ * when a real person looks around; it adds a trace of parallax between the
+ * shelf lips and the books behind them without becoming a sideways slide.
  *
- * Every value goes through a critically damped spring, so movement starts
- * and stops smoothly and never overshoots. Influence drops while a book is
- * being read, and to zero when the visitor prefers reduced motion.
+ * Every value goes through a critically damped spring (frame-rate
+ * independent), so movement starts and stops smoothly and never overshoots.
+ * Influence fades almost to zero while a book is being read, and to zero
+ * when the visitor prefers reduced motion.
  */
-const MAX_YAW = 0.085; // ≈ 4.9°
-const MAX_PITCH = 0.055; // ≈ 3.2°
-const HEAD_SHIFT_X = 2.4; // cm
-const HEAD_SHIFT_Y = 1.3; // cm
+const MAX_YAW = THREE.MathUtils.degToRad(7);
+const MAX_PITCH = THREE.MathUtils.degToRad(4.5);
+const HEAD_SHIFT_X = 1.1; // cm
+const HEAD_SHIFT_Y = 0.6; // cm
 const LOOK_AT_Y = 12.5;
 const LOOK_AT_Z = -12;
 
-const shape = (n) => n * (0.45 + 0.55 * Math.abs(n)); // calm near the centre
+// Calm near the centre, so small hand movements do not make the view swim.
+const shape = (n) => n * (0.35 + 0.65 * Math.abs(n));
 
 export class CameraRig {
   constructor(camera) {
     this.camera = camera;
-    this.lookX = new Spring(0, 0.42);
-    this.lookY = new Spring(0, 0.42);
+    this.lookX = new Spring(0, 0.5);
+    this.lookY = new Spring(0, 0.5);
     this.influence = new Spring(1, 0.6);
     this.reduced = false;
 
@@ -38,8 +42,10 @@ export class CameraRig {
       right: new THREE.Vector3(),
       up: new THREE.Vector3(),
     };
-    this._q = new THREE.Quaternion();
-    this._e = new THREE.Euler(0, 0, 0, 'YXZ');
+    this._yaw = new THREE.Quaternion();
+    this._pitch = new THREE.Quaternion();
+    this._up = new THREE.Vector3(0, 1, 0);
+    this._side = new THREE.Vector3(1, 0, 0);
     this._v = new THREE.Vector3();
   }
 
@@ -49,8 +55,8 @@ export class CameraRig {
    */
   frame(aspect, focusX = 0) {
     const tanHalf = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const frameH = 58;
-    const frameW = clamp(58 * aspect, 44, 104);
+    const frameH = 74;
+    const frameW = clamp(74 * aspect, 50, 132);
     const dist = Math.max(frameH / (2 * tanHalf), frameW / (2 * tanHalf * aspect));
     const portrait = clamp((1.3 - aspect) / 0.8, 0, 1);
     const tx = lerp(0, focusX, portrait);
@@ -102,9 +108,11 @@ export class CameraRig {
     const x = shape(this.lookX.value) * k;
     const y = shape(this.lookY.value) * k;
     const n = this.neutral;
-    this._e.set(y * MAX_PITCH, -x * MAX_YAW, 0, 'YXZ');
-    this._q.setFromEuler(this._e);
-    this.camera.quaternion.copy(n.quaternion).multiply(this._q);
+    // Yaw turns around the world's vertical axis and pitch around the
+    // camera's own horizontal axis, as a head does: the horizon never tilts.
+    this._yaw.setFromAxisAngle(this._up, -x * MAX_YAW);
+    this._pitch.setFromAxisAngle(this._side, y * MAX_PITCH);
+    this.camera.quaternion.copy(this._yaw).multiply(n.quaternion).multiply(this._pitch);
     this.camera.position
       .copy(n.position)
       .addScaledVector(n.right, x * HEAD_SHIFT_X)

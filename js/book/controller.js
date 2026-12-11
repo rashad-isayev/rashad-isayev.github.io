@@ -111,7 +111,8 @@ export class BookController extends EventTarget {
     this.state = state;
     this.direction = direction;
     this.speed = instant || prefersReducedMotion() ? 6 : 1;
-    this.rig.setInfluence(direction > 0 ? 0.18 : 1);
+    // While reading, the gaze settles so the page holds still under the eyes.
+    this.rig.setInfluence(direction > 0 ? 0.05 : 1);
     this.#emit('state', { state, prev, id: this.active?.id });
   }
 

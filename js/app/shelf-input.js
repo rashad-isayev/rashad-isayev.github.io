@@ -9,7 +9,11 @@ import * as THREE from 'three';
  * hover cannot flicker on and off. Picking re-runs every frame the camera
  * moves, so it always matches what is on screen.
  *
- * Touch: a tap selects a book; dragging a finger looks around.
+ * Looking around: with a mouse, the cursor's position anywhere in the
+ * window sets where the visitor looks (centre = straight ahead), so the view
+ * follows the eyes rather than needing a drag. Leaving the window lets the
+ * gaze drift back to neutral. On touch screens, dragging a finger looks
+ * around and a tap selects a book.
  */
 export class ShelfInput {
   constructor({ stage, rig, controller, books, loop, onSelect, onBackground }) {
@@ -84,6 +88,23 @@ export class ShelfInput {
       this.pointer.inside = false;
       this.loop.invalidate();
     });
+
+    // Gaze: follows the mouse over the whole window, including the menu bar.
+    window.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch') return;
+      const rect = this.stage.renderer.domElement.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = -(((e.clientY - rect.top) / rect.height) * 2 - 1);
+      this.rig.look(nx, ny);
+      this.loop.invalidate();
+    });
+    const relax = () => {
+      this.rig.look(0, 0);
+      this.pointer.inside = false;
+      this.loop.invalidate();
+    };
+    document.documentElement.addEventListener('mouseleave', relax);
+    window.addEventListener('blur', relax);
 
     el.addEventListener('pointerdown', (e) => {
       if (e.pointerType === 'touch') touch = { x: e.clientX, y: e.clientY, dragging: false };
