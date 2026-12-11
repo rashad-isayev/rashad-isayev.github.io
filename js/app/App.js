@@ -121,6 +121,12 @@ export class App {
   applyRoute(route, { initial = false } = {}) {
     if (route.view === 'book') {
       this.pendingPage = route.page;
+      // Same book already open: an edited page number just turns to that page.
+      const c = this.controller;
+      if (c.state === 'open' && c.active?.id === route.id) {
+        if (route.page) this.hooks.reader?.goTo(route.page);
+        return;
+      }
       this.controller.open(route.id, { instant: initial && prefersReducedMotion() });
     } else {
       this.controller.close();

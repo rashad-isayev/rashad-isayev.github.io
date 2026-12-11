@@ -31,7 +31,14 @@ async function loadFonts() {
 async function boot() {
   await loadFonts();
   const router = new Router();
-  const context = {};
+  const status = document.getElementById('sr-status');
+  const context = {
+    // Lets pages (the About journal) tell screen-reader users what changed.
+    announce: (message) => {
+      status.textContent = '';
+      requestAnimationFrame(() => (status.textContent = message));
+    },
+  };
   const plain = new PlainReader({ root: document.getElementById('plain-reader'), contents: CONTENTS, context });
   const nav = new Navigation({ router });
 
@@ -52,7 +59,7 @@ async function boot() {
     contents: CONTENTS,
     router,
     ui: document.getElementById('reader-ui'),
-    status: document.getElementById('sr-status'),
+    status,
     context,
   });
 

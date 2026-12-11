@@ -237,7 +237,7 @@ class BookReader {
     });
     this.pages = result.pages;
     this.chapters = result.chapters;
-    const contentsIndex = this.pages.findIndex((p) => p.dataset.contents);
+    const contentsIndex = this.pages.findIndex((p) => p.dataset.contents || p.dataset.toc);
     this.contentsPage = contentsIndex >= 0 ? contentsIndex + 1 : null;
     this.pages.forEach((p) => {
       p.addEventListener('click', (e) => {

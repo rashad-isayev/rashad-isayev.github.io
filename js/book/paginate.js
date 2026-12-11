@@ -56,6 +56,7 @@ export function paginate({ blocks, bookId, title, width, height, mode, context }
         if (block.id) p.id = `${bookId}-${block.id}`;
         if (block.chapter_entry) chapters.push({ ...block.chapter_entry, page: pages.length });
         if (block.contents) p.dataset.contents = 'true';
+        if (block.toc) p.dataset.toc = 'true';
         if (block.html) body.innerHTML = block.html;
         if (block.build) body.appendChild(block.build(context));
         page = null; // the next flow block starts a fresh page

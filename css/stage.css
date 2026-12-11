@@ -25,9 +25,7 @@
   pointer-events: none;
   z-index: 2;
 }
-.stage__pages * { pointer-events: none; }
-.stage__pages .spread,
-.stage__pages .spread * { pointer-events: auto; }
+.stage__pages .spread { pointer-events: auto; } /* its contents inherit this */
 
 body[data-pointer="book"] .stage { cursor: pointer; }
 
