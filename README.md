@@ -13,7 +13,9 @@ My personal portfolio for **SITE 1101: Principles of Information Systems** at AD
 - **A believable room.** Walnut uprights, shelves with deep front lips hiding a strip of warm light, grasscloth back panels, frame-and-panel cupboards with brass pulls, a cornice. Several hundred other books in believable runs (numbered sets, cloth, jackets, paperbacks, archive boxes, stacks lying flat) fill the shelves.
 - **One series, one design.** The four portfolio books share their size, quarter binding (dark goatskin spine and corners, cloth sides), raised bands, gilt lettering and volume numbers; only the cloth colour and thickness differ. Inside, they share one paper and one typographic system.
 - **Books behave like objects.** Hovering slides a book a little forward. Clicking pulls it out of the shelf, brings it towards you, turns it to face you, and opens the cover. Closing (**Put back**, **Escape** or clicking the room) reverses the same movement.
-- **Real pages.** The text inside is real HTML, laid out on two facing pages with folios, running heads (the volume on the left, the chapter on the right) and a table of contents. Pages turn as leaves around the spine.
+- **Still a hardcover when open.** The boards overhang the paper, and their insides show the cover cloth turned in around the endpapers, so an open book is framed by its own binding. The page stacks lie flatter as the book opens, and the book leans back a little, as on a reading stand.
+- **Real pages.** The text inside is real HTML, typeset like a book: a warm printing ink, oldstyle figures, hyphenation, indented paragraphs, dropped chapter openings, running heads (the volume on the left, the chapter on the right), folios and a table of contents. The paper is one generated sheet shared by the 3D page block and the HTML pages, lit from the same direction as the room, with a shadowed gutter.
+- **Page turns.** A sheet lifts, crosses the spine and settles. It is posed frame by frame, and exactly one of its two faces is visible at any moment, so no page is ever seen mirrored.
 - **The Blog** collects articles written in Markdown (see *Writing an article* below). Until the first one is published it opens on an empty contents page that says so.
 - **The About book is a game of discovery** (see below).
 
@@ -51,7 +53,7 @@ The About book, *an unfinished autobiography*, is a journal with things tucked b
 
 ## Accessibility
 
-- **Navigation that is always available.** A menu (Home, About, Projects, Blog, Read plainly), a footer and a GitHub link stay on screen whatever the 3D scene is doing.
+- **Navigation that is always available.** One header (Home, About, Projects, Blog, Read plainly, sound, GitHub) and a one-line footer stay on screen whatever the 3D scene is doing.
 - **Addresses for every page.** Every book and page has its own address (`#/about/5`), so refreshing, sharing a link or using the back button works.
 - **Keyboard:**
   - Tab moves through the books on the shelf, and Enter opens one.
@@ -60,7 +62,7 @@ The About book, *an unfinished autobiography*, is a journal with things tucked b
 - **A plain version.** **Read plainly** (`#/read`) shows every book, including the whole autobiography, as one ordinary scrollable document. It is also the entire site when the browser has no WebGL.
 - **Reduced motion** is respected: the view does not move, books move almost instantly, no flourishes.
 - **Small screens** get one page at a time, swipe to turn, and a touch-friendly control bar.
-- **Sound effects** are off by default and can be switched on in the menu.
+- **Music and sound** are off by default and switched on with one control in the header. The choice is remembered; when it is on, the music starts at the first click or key press, as browsers require.
 
 ## Technical architecture
 
@@ -83,16 +85,17 @@ js/app/               App (wires everything), render loop, hash router, pointer/
 js/scene/             renderer + CSS3D layer, room (bookcase, cupboards, objects),
                       shelf rows, lighting, camera rig, book model and series designs,
                       cover artwork, geometry helpers
-js/scene/procedural/  noise, wood, and normal-map generation
+js/scene/procedural/  noise, wood, paper and normal-map generation
 js/book/              opening/closing choreography, interaction state machine,
                       pagination, reader (page placement and page turns)
 js/about/             About journal: discovery state, the ten objects, progression logic
 js/content/           the text of the four books (edit these to change the content);
                       blog/posts.js holds the articles, markdown.js renders them
-js/ui/                menu state, keyboard buttons over the books, plain reader, sound
-assets/               fonts (self-hosted, OFL) and the favicon
+js/ui/                menu state, keyboard buttons over the books, plain reader, music and sound
+assets/               fonts (self-hosted, OFL), the music recording and the favicon
 vendor/three/         Three.js r187 bundle (+ CSS3DRenderer, RoomEnvironment), MIT
-tools/                local dev server; script that rebuilds the vendor bundle
+tools/                local dev server; script that rebuilds the vendor bundle;
+                      music/: the score and piano synthesiser for the background music
 ```
 
 **Key design decisions:**
@@ -127,6 +130,7 @@ The site is deployed by **GitHub Pages** from the `main` branch, root folder (`.
   - [Literata](https://github.com/googlefonts/literata) by TypeTogether;
   - [Caveat](https://github.com/googlefonts/caveat) by Impallari Type;
   - [IBM Plex Mono](https://github.com/IBM/plex) by IBM.
-- **Original work for this project:** all textures, illustrations, the keepsake drawings and the sound effects. They are generated in code, so no third-party images or audio are used.
+- **Original work for this project:** all textures, illustrations, the keepsake drawings and the sound effects, generated in code, so no third-party images or audio are used.
+- **Music:** *Reading Room*, an original piece for solo piano composed for this site. The score and the synthesised piano that performs it are in `tools/music/compose.mjs`; `sh tools/music/build.sh` renders and encodes `assets/audio/reading-room.m4a`. The composition and recording are original to this repository and are distributed with it.
 
 Built with the help of an AI coding assistant (Claude Code), as permitted by the course. The design decisions and their reasoning are recorded in the commit history.
