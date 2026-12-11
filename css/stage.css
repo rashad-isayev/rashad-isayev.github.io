@@ -72,8 +72,7 @@ body[data-pointer="book"] .stage { cursor: pointer; }
 }
 .shelf-button:focus-visible .shelf-button__label { opacity: 1; }
 
-body[data-mode="reading"] .shelf-buttons,
-body[data-mode="plain"] .shelf-buttons { visibility: hidden; }
+body[data-mode="reading"] .shelf-buttons { visibility: hidden; }
 
 /* A quiet hint under the shelf, shown until the first book is opened. */
 .stage__hint {
@@ -84,8 +83,8 @@ body[data-mode="plain"] .shelf-buttons { visibility: hidden; }
   margin: 0;
   padding: 6px 14px;
   font-family: var(--hand);
-  font-size: 22px;
-  color: rgba(246, 241, 231, 0.9);
+  font-size: 24px;
+  color: rgba(42, 37, 32, 0.82);
   pointer-events: none;
   opacity: 0;
   transition: opacity 0.8s;
@@ -93,6 +92,5 @@ body[data-mode="plain"] .shelf-buttons { visibility: hidden; }
 }
 body[data-mode="shelf"] .stage__hint.is-visible { opacity: 1; }
 
-body[data-mode="plain"] .stage { display: none; }
 body[data-mode="loading"] .stage__canvas { opacity: 0; }
 .stage__canvas { transition: opacity 0.9s; }

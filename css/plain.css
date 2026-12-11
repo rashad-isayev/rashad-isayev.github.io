@@ -1,1 +1,99 @@
-/* plain styles — filled in as the feature is built. */
+/* ==========================================================================
+   Plain reader: every book as one accessible, scrollable document.
+   Also the complete site when WebGL is not available.
+   ========================================================================== */
+
+body[data-view="plain"] { overflow: auto; }
+body[data-view="plain"] .stage { display: none; }
+body[data-view="plain"] .site-footer { position: static; }
+
+.plain {
+  min-height: 100vh;
+  padding: calc(var(--nav-h) + 40px) 20px 80px;
+  background: var(--paper);
+  background-image: radial-gradient(120% 60% at 0% 0%, rgba(255, 250, 238, 0.9), rgba(255, 250, 238, 0) 60%);
+}
+.plain[hidden] { display: none; }
+
+.plain__inner {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.plain__header {
+  padding-bottom: 36px;
+  margin-bottom: 48px;
+  border-bottom: 1px solid var(--rule);
+}
+.plain__over {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.plain__title {
+  margin: 8px 0 12px;
+  font-size: clamp(36px, 7vw, 52px);
+  font-weight: 400;
+  line-height: 1.05;
+  font-variation-settings: "opsz" 72;
+  color: var(--ink-blue);
+}
+.plain__intro { margin: 0 0 18px; color: var(--ink-soft); }
+.plain__toc { display: flex; gap: 22px; margin: 0; padding: 0; list-style: none; }
+.plain__toc a { letter-spacing: 0.12em; text-transform: uppercase; font-size: 13px; }
+
+.plain__book { margin: 0 0 72px; scroll-margin-top: calc(var(--nav-h) + 20px); }
+.plain__book-title {
+  margin: 0 0 24px;
+  padding-bottom: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  text-transform: uppercase;
+  border-bottom: 2px solid var(--ink);
+}
+.plain__book-title:focus { outline: none; }
+
+.prose { font-size: 18px; line-height: 1.65; }
+.prose p { margin: 0 0 1em; }
+.prose h3,
+.plain__chapter {
+  margin: 2em 0 0.6em;
+  font-size: 1.5em;
+  line-height: 1.2;
+  font-weight: 420;
+  font-variation-settings: "opsz" 48;
+}
+.prose h3:not(.plain__chapter) { font-size: 0.85em; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; }
+.plain__kicker {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+.prose a { color: var(--ink-blue); text-underline-offset: 3px; }
+.prose figure { margin: 1.4em 0; }
+.prose figure img,
+.prose .photo-ph { width: 100%; max-height: 420px; object-fit: cover; }
+.prose figcaption { margin-top: 8px; font-size: 14px; color: var(--ink-soft); }
+.prose ul { padding-left: 1.2em; }
+
+/* Composed pages, flattened. */
+.plain__composed { margin: 0 0 1.6em; }
+.plain__composed .title-page { text-align: left; }
+.plain__composed .title-page__name { font-size: 32px; }
+.plain__composed .title-page__rule { margin: 20px 0; }
+.plain__composed--frontispiece { max-width: 320px; }
+.plain__composed--frontispiece figcaption { display: none; }
+.plain__composed .nameplate { margin: 0; }
+.plain__composed .next-entry { display: none; }
+
+@media (max-width: 520px) {
+  .plain { padding-top: calc(var(--nav-h) + 24px); }
+  .prose { font-size: 17px; }
+}

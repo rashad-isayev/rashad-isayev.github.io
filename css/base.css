@@ -57,7 +57,6 @@ body {
   overflow: hidden;
 }
 
-body[data-mode="plain"] { overflow: auto; }
 
 img { max-width: 100%; display: block; }
 button { font: inherit; color: inherit; }
@@ -221,7 +220,6 @@ a { color: inherit; }
 .site-footer__repo .icon { width: 16px; height: 16px; }
 .site-footer__repo:hover { color: #fff; }
 
-body[data-mode="plain"] .site-footer { position: static; }
 
 .noscript {
   position: fixed;

@@ -1,5 +1,7 @@
 import { supportsWebGL } from './scene/stage.js';
 import { Router } from './app/router.js';
+import { PlainReader } from './ui/plain-reader.js';
+import { Navigation } from './ui/navigation.js';
 import home from './content/home.js';
 import about from './content/about.js';
 import projects from './content/projects.js';
@@ -8,9 +10,10 @@ import projects from './content/projects.js';
  * Entry point.
  * 1. Wait for the fonts used on book covers and pages (covers are drawn into
  *    textures, pages are measured for pagination, so both need real fonts).
- * 2. Build the 3D library, or fall back to the plain reader without WebGL.
+ * 2. Build the 3D library — or, without WebGL, show the plain reader, which
+ *    contains every book in full.
  */
-export const CONTENTS = { home, about, projects };
+const CONTENTS = { home, about, projects };
 
 async function loadFonts() {
   const faces = [
@@ -28,30 +31,48 @@ async function loadFonts() {
 async function boot() {
   await loadFonts();
   const router = new Router();
-  const stage = document.getElementById('stage');
+  const context = {};
+  const plain = new PlainReader({ root: document.getElementById('plain-reader'), contents: CONTENTS, context });
+  const nav = new Navigation({ router });
 
   if (!supportsWebGL()) {
-    document.body.dataset.mode = 'plain';
+    // No 3D available: the plain reader is the whole site, and the menu links
+    // scroll to each book instead of opening it.
+    document.body.dataset.mode = 'fallback';
+    document.getElementById('stage').hidden = true;
+    const showPlain = (route) => plain.show(route.id);
+    router.addEventListener('change', (e) => showPlain(e.detail.route));
+    showPlain(router.route);
     return;
   }
 
-  const [{ App }, { ReaderManager }] = await Promise.all([
-    import('./app/App.js'),
-    import('./book/reader.js'),
-  ]);
+  const [{ App }, { ReaderManager }] = await Promise.all([import('./app/App.js'), import('./book/reader.js')]);
 
   const reader = new ReaderManager({
     contents: CONTENTS,
     router,
     ui: document.getElementById('reader-ui'),
     status: document.getElementById('sr-status'),
-    context: {},
+    context,
   });
 
-  const app = new App({ container: stage, router, hooks: { reader } }).init();
+  const app = new App({
+    container: document.getElementById('stage'),
+    router,
+    hooks: { reader, onStateChange: (s) => nav.onBookState(s) },
+  }).init();
   window.__library = app; // handy for debugging in the console
+
+  const applyView = (route) => {
+    if (route.view === 'plain') plain.show(route.id);
+    else plain.hide();
+  };
+  router.addEventListener('change', (e) => applyView(e.detail.route));
+  applyView(router.route);
+
   document.body.dataset.mode = 'shelf';
   app.applyRoute(router.route, { initial: true });
+  nav.showHintSoon();
 }
 
 boot();
