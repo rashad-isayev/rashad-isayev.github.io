@@ -373,8 +373,11 @@ class BookReader {
       const lift = 0.8 + 16 * Math.sin(Math.PI * e); // clears the stationary pages
       leaf.style.transform = `translateZ(${lift.toFixed(2)}px) rotateY(${angle.toFixed(3)}deg)`;
       const showFront = angle > -90;
-      front.style.visibility = showFront ? 'visible' : 'hidden';
-      back.style.visibility = showFront ? 'hidden' : 'visible';
+      // Opacity, not visibility: content inside a page (an opened photograph
+      // in the About journal) may set visibility: visible on itself, which
+      // would override a hidden face; nothing can override opacity: 0.
+      front.style.opacity = showFront ? '1' : '0';
+      back.style.opacity = showFront ? '0' : '1';
       // Light falls off as the sheet turns away from the window side.
       const tilt = Math.sin(Math.PI * e);
       frontShade.style.opacity = (showFront ? 0.5 * tilt : 0).toFixed(3);
