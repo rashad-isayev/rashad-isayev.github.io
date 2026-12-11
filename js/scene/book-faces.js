@@ -1,0 +1,367 @@
+import { canvas, dataTexture, normalFromHeight, heightFromCanvas } from './procedural/maps.js';
+import { seededRandom } from '../core/math.js';
+
+/**
+ * Artwork for the portfolio series: spines, covers and endpapers, drawn with
+ * real typography into four aligned canvases:
+ *
+ *   color    what you see
+ *   height   relief: cloth weave, leather grain, raised bands, and every
+ *            tooled line and letter pressed slightly into the material
+ *            (converted to a normal map, so the light rakes across it)
+ *   surface  G = roughness, B = metalness (gold foil shines; cloth does not)
+ *
+ * Coordinates in the drawing helpers are centimetres from the top-left.
+ */
+export const SERIES = {
+  W: 17,
+  H: 25,
+  board: 0.32,
+  leather: '#3b2b21',
+  foil: '#caa765',
+  paper: '#f4eee1',
+  edge: '#ece3cf',
+  bands: [2.3, 5.9, 17.9, 21.6], // raised bands on the spine (cm from head)
+};
+
+const FONT = 'Literata';
+
+export function createFace(wcm, hcm, ppc, seed = 1) {
+  const w = Math.round(wcm * ppc);
+  const h = Math.round(hcm * ppc);
+  const color = canvas(w, h);
+  const height = canvas(w, h);
+  const surface = canvas(w, h);
+  const ctx = color.getContext('2d');
+  const hctx = height.getContext('2d');
+  const sctx = surface.getContext('2d');
+  hctx.fillStyle = 'rgb(128,128,128)';
+  hctx.fillRect(0, 0, w, h);
+  const P = (cm) => cm * ppc;
+  const rand = seededRandom(seed);
+
+  const api = {
+    w: wcm,
+    h: hcm,
+    P,
+    rand,
+    ctx,
+    hctx,
+    sctx,
+
+    /** Bookcloth: tight crossing threads, slightly irregular. */
+    cloth(x, y, cw, ch, col, rough = 0.9) {
+      ctx.fillStyle = col;
+      ctx.fillRect(P(x), P(y), P(cw), P(ch));
+      sctx.fillStyle = `rgb(0,${Math.round(rough * 255)},0)`;
+      sctx.fillRect(P(x), P(y), P(cw), P(ch));
+      const step = Math.max(2, ppc * 0.045);
+      for (let yy = P(y); yy < P(y + ch); yy += step) {
+        const a = (rand() - 0.5) * 0.08;
+        ctx.fillStyle = a > 0 ? `rgba(255,255,255,${a})` : `rgba(0,0,0,${-a})`;
+        ctx.fillRect(P(x), yy, P(cw), step / 2);
+        hctx.fillStyle = 'rgba(160,160,160,0.5)';
+        hctx.fillRect(P(x), yy, P(cw), step / 2);
+      }
+      for (let xx = P(x); xx < P(x + cw); xx += step) {
+        hctx.fillStyle = 'rgba(100,100,100,0.35)';
+        hctx.fillRect(xx, P(y), step / 2, P(ch));
+        if (rand() > 0.6) {
+          ctx.fillStyle = `rgba(0,0,0,${rand() * 0.04})`;
+          ctx.fillRect(xx, P(y), step / 2, P(ch));
+        }
+      }
+      // Slubs.
+      for (let i = 0; i < cw * ch * 1.2; i++) {
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.06)';
+        ctx.fillRect(P(x + rand() * cw), P(y + rand() * ch), P(0.3 + rand() * 0.7), Math.max(1, step / 2));
+      }
+    },
+
+    /** Goatskin: fine pebbled grain, soft tonal mottling, worn highlights. */
+    leather(x, y, cw, ch, col, rough = 0.58) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(P(x), P(y), P(cw), P(ch));
+      ctx.clip();
+      hctx.save();
+      hctx.beginPath();
+      hctx.rect(P(x), P(y), P(cw), P(ch));
+      hctx.clip();
+      ctx.fillStyle = col;
+      ctx.fillRect(P(x), P(y), P(cw), P(ch));
+      sctx.fillStyle = `rgb(0,${Math.round(rough * 255)},0)`;
+      sctx.fillRect(P(x), P(y), P(cw), P(ch));
+      for (let i = 0; i < (cw * ch) / 6 + 6; i++) {
+        const r = P(0.8 + rand() * 3);
+        const gx = P(x + rand() * cw);
+        const gy = P(y + rand() * ch);
+        const g = ctx.createRadialGradient(gx, gy, 0, gx, gy, r);
+        g.addColorStop(0, rand() > 0.5 ? 'rgba(255,225,190,0.06)' : 'rgba(10,5,0,0.1)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(gx - r, gy - r, 2 * r, 2 * r);
+      }
+      const n = cw * ch * ppc * 0.9;
+      for (let i = 0; i < n; i++) {
+        const gx = P(x + rand() * cw);
+        const gy = P(y + rand() * ch);
+        const r = Math.max(0.6, ppc * (0.015 + rand() * 0.03));
+        hctx.fillStyle = rand() > 0.5 ? 'rgba(175,175,175,0.6)' : 'rgba(85,85,85,0.6)';
+        hctx.beginPath();
+        hctx.arc(gx, gy, r, 0, Math.PI * 2);
+        hctx.fill();
+        if (rand() > 0.7) {
+          ctx.fillStyle = 'rgba(0,0,0,0.08)';
+          ctx.fillRect(gx, gy, r, r);
+        }
+      }
+      ctx.restore();
+      hctx.restore();
+    },
+
+    /** A tooled line: gold foil or blind (pressed, no colour). */
+    rule(x1, y1, x2, y2, width, { foil = true, depth = 70 } = {}) {
+      const draw = (c) => {
+        c.lineWidth = P(width);
+        c.beginPath();
+        c.moveTo(P(x1), P(y1));
+        c.lineTo(P(x2), P(y2));
+        c.stroke();
+      };
+      press(draw, foil, depth);
+    },
+
+    box(x, y, bw, bh, width, opts) {
+      api.rule(x, y, x + bw, y, width, opts);
+      api.rule(x + bw, y, x + bw, y + bh, width, opts);
+      api.rule(x + bw, y + bh, x, y + bh, width, opts);
+      api.rule(x, y + bh, x, y, width, opts);
+    },
+
+    text(str, x, y, size, { foil = true, weight = 500, italic = false, track = 0.12, rotate = 0, align = 'center', depth = 60 } = {}) {
+      const draw = (c) => {
+        c.save();
+        c.translate(P(x), P(y));
+        if (rotate) c.rotate(rotate);
+        c.font = `${italic ? 'italic ' : ''}${weight} ${P(size)}px ${FONT}`;
+        c.textAlign = align;
+        c.textBaseline = 'middle';
+        if ('letterSpacing' in c) c.letterSpacing = `${P(size * track)}px`;
+        c.fillText(str, 0, 0);
+        c.restore();
+      };
+      press(draw, foil, depth, true);
+    },
+
+    dot(x, y, r, opts = {}) {
+      press((c) => {
+        c.beginPath();
+        c.arc(P(x), P(y), P(r), 0, Math.PI * 2);
+        c.fill();
+      }, opts.foil ?? true, opts.depth ?? 60, true);
+    },
+
+    /** Raised band across a spine: a rounded ridge under the leather. */
+    band(y, w) {
+      const g = hctx.createLinearGradient(0, P(y - 0.28), 0, P(y + 0.28));
+      g.addColorStop(0, 'rgba(128,128,128,0)');
+      g.addColorStop(0.5, 'rgba(235,235,235,1)');
+      g.addColorStop(1, 'rgba(128,128,128,0)');
+      hctx.fillStyle = g;
+      hctx.fillRect(0, P(y - 0.28), P(w), P(0.56));
+      const c = ctx.createLinearGradient(0, P(y - 0.3), 0, P(y + 0.3));
+      c.addColorStop(0, 'rgba(0,0,0,0.25)');
+      c.addColorStop(0.35, 'rgba(255,235,210,0.16)');
+      c.addColorStop(0.6, 'rgba(0,0,0,0.0)');
+      c.addColorStop(1, 'rgba(0,0,0,0.3)');
+      ctx.fillStyle = c;
+      ctx.fillRect(0, P(y - 0.3), P(w), P(0.6));
+    },
+
+    /** Gentle shading: e.g. the joint groove where a cover hinges. */
+    shade(x, y, sw, sh, from, to, horizontal = true) {
+      const g = horizontal ? ctx.createLinearGradient(P(x), 0, P(x + sw), 0) : ctx.createLinearGradient(0, P(y), 0, P(y + sh));
+      g.addColorStop(0, from);
+      g.addColorStop(1, to);
+      ctx.fillStyle = g;
+      ctx.fillRect(P(x), P(y), P(sw), P(sh));
+    },
+
+    groove(x, y, gh, width) {
+      // A pressed channel in the height map plus a soft shadow line.
+      hctx.fillStyle = 'rgba(60,60,60,1)';
+      hctx.fillRect(P(x - width / 2), P(y), P(width), P(gh));
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(P(x - width / 2), P(y), P(width), P(gh));
+    },
+
+    finish({ normalStrength = 2.4 } = {}) {
+      const hf = heightFromCanvas(height);
+      const normal = normalFromHeight(hf, w, h, normalStrength, false);
+      return {
+        map: dataTexture(color, { repeat: false }),
+        normalMap: dataTexture(normal, { srgb: false, repeat: false }),
+        surface: dataTexture(surface, { srgb: false, repeat: false }),
+      };
+    },
+  };
+
+  function press(draw, foil, depth, fill = false) {
+    // Height: pressed in.
+    hctx.save();
+    hctx.fillStyle = hctx.strokeStyle = `rgb(${128 - depth},${128 - depth},${128 - depth})`;
+    draw(hctx);
+    hctx.restore();
+    ctx.save();
+    if (foil) {
+      ctx.fillStyle = ctx.strokeStyle = SERIES.foil;
+      draw(ctx);
+      // Foil highlights a touch uneven, as hand-tooled gold is.
+      ctx.globalCompositeOperation = 'source-atop';
+      ctx.restore();
+      sctx.save();
+      sctx.fillStyle = sctx.strokeStyle = 'rgb(0,80,255)';
+      draw(sctx);
+      sctx.restore();
+    } else {
+      ctx.fillStyle = ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+      draw(ctx);
+      ctx.restore();
+    }
+    void fill;
+  }
+
+  return api;
+}
+
+/* ------------------------------------------------------------------------ */
+
+/** Spine: espresso leather, four raised bands, coloured title label. */
+export function drawSpine(design, T) {
+  const { H, bands } = SERIES;
+  const f = createFace(T, H, 72, design.seed);
+  f.leather(0, 0, T, H, SERIES.leather, 0.55);
+  // Rounded spine: darker towards both joints.
+  f.shade(0, 0, T * 0.32, H, 'rgba(0,0,0,0.3)', 'rgba(0,0,0,0)');
+  f.shade(T * 0.68, 0, T * 0.32, H, 'rgba(0,0,0,0)', 'rgba(0,0,0,0.32)');
+  for (const y of bands) f.band(y, T);
+  // Title label: a panel of coloured leather between the 2nd and 3rd band.
+  const ly = bands[1] + 0.55;
+  const lh = bands[2] - bands[1] - 1.1;
+  f.leather(0.25, ly, T - 0.5, lh, design.cloth, 0.5);
+  f.box(0.25, ly, T - 0.5, lh, 0.025, { foil: false, depth: 40 });
+  f.text(design.title.toUpperCase(), T / 2, ly + lh / 2, Math.min(0.95, T * 0.34), { rotate: Math.PI / 2, track: 0.22, weight: 600 });
+  // Volume numeral in the second compartment.
+  f.text(design.volume, T / 2, (bands[0] + bands[1]) / 2, 0.62, { weight: 600, track: 0.08 });
+  // Owner's device in the fourth compartment.
+  f.dot(T / 2 - 0.32, (bands[2] + bands[3]) / 2, 0.06);
+  f.text('R I', T / 2, (bands[2] + bands[3]) / 2, 0.42, { weight: 600, track: 0.3 });
+  // Head and tail fillets.
+  for (const y of [0.85, H - 0.85]) f.rule(0.15, y, T - 0.15, y, 0.04);
+  f.rule(0.15, 1.05, T - 0.15, 1.05, 0.02);
+  f.rule(0.15, H - 1.05, T - 0.15, H - 1.05, 0.02);
+  return f.finish({ normalStrength: 3 });
+}
+
+/** Front cover: quarter leather, cloth sides, leather corners, gilt title. */
+export function drawCover(design, { back = false } = {}) {
+  const { W, H } = SERIES;
+  const f = createFace(W, H, 44, design.seed + (back ? 7 : 3));
+  const lw = 3.1; // leather from the spine onto the board
+  f.cloth(0, 0, W, H, design.cloth);
+  // Leather corners at the fore-edge (for a back cover the spine is on the right).
+  const sx = back ? 0 : W;
+  const dir = back ? 1 : -1;
+  for (const cy of [0, H]) {
+    const ydir = cy === 0 ? 1 : -1;
+    const tri = (c) => {
+      c.save();
+      c.beginPath();
+      c.moveTo(f.P(sx), f.P(cy));
+      c.lineTo(f.P(sx + dir * 3.4), f.P(cy));
+      c.lineTo(f.P(sx), f.P(cy + ydir * 3.4));
+      c.closePath();
+      c.clip();
+    };
+    for (const c of [f.ctx, f.hctx, f.sctx]) tri(c);
+    f.leather(Math.min(sx, sx + dir * 3.4), Math.min(cy, cy + ydir * 3.4), 3.4, 3.4, SERIES.leather, 0.55);
+    for (const c of [f.ctx, f.hctx, f.sctx]) c.restore();
+    f.rule(sx + dir * 3.4, cy, sx, cy + ydir * 3.4, 0.03, { foil: false, depth: 50 });
+  }
+  // Leather over the spine side, with a gilt fillet where it meets the cloth.
+  const lx = back ? W - lw : 0;
+  f.leather(lx, 0, lw, H, SERIES.leather, 0.55);
+  const fx = back ? W - lw : lw;
+  f.rule(fx, 0, fx, H, 0.035);
+  // Joint: the groove the cover hinges on, right beside the spine.
+  const jx = back ? W - 0.55 : 0.55;
+  f.groove(jx, 0, H, 0.12);
+  f.shade(back ? W - 0.9 : 0, 0, 0.9, H, back ? 'rgba(0,0,0,0)' : 'rgba(0,0,0,0.22)', back ? 'rgba(0,0,0,0.22)' : 'rgba(0,0,0,0)');
+
+  if (!back) {
+    // Blind-tooled panel on the cloth; gilt title, subtitle and volume.
+    const cx = lw + (W - lw) / 2;
+    f.box(lw + 1.2, 1.2, W - lw - 2.4, H - 2.4, 0.03, { foil: false, depth: 45 });
+    f.text(design.title.toUpperCase(), cx, H * 0.36, 1.05, { weight: 600, track: 0.24 });
+    f.rule(cx - 1.4, H * 0.36 + 1.05, cx + 1.4, H * 0.36 + 1.05, 0.03);
+    f.text(design.subtitle, cx, H * 0.36 + 2.0, 0.56, { italic: true, weight: 400, track: 0.02 });
+    f.text(`VOLUME ${design.volume}`, cx, H - 3.0, 0.4, { weight: 600, track: 0.32 });
+  } else {
+    f.box(1.2, 1.2, W - lw - 2.4, H - 2.4, 0.03, { foil: false, depth: 45 });
+  }
+  return f.finish({ normalStrength: 2.2 });
+}
+
+/** Endpapers: the same printed pattern throughout the series, in each volume's colour. */
+export function drawEndpaper(design) {
+  const { W, H } = SERIES;
+  const f = createFace(W, H, 20, design.seed + 11);
+  const { ctx, P } = f;
+  ctx.fillStyle = '#efe7d6';
+  ctx.fillRect(0, 0, P(W), P(H));
+  f.sctx.fillStyle = 'rgb(0,240,0)';
+  f.sctx.fillRect(0, 0, P(W), P(H));
+  ctx.strokeStyle = design.cloth;
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = P(0.03);
+  // A quiet lattice of small arcs, like a printed paste paper.
+  for (let y = 0.6; y < H; y += 1.2) {
+    for (let x = ((y / 1.2) % 2) * 0.6 + 0.3; x < W; x += 1.2) {
+      ctx.beginPath();
+      ctx.arc(P(x), P(y), P(0.32), Math.PI * 0.15, Math.PI * 0.85);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  return f.finish({ normalStrength: 0.5 });
+}
+
+/**
+ * Page edges: fine sheets of paper seen edge-on. `vertical` draws the sheet
+ * lines as columns (for the fore-edge, whose texture runs across the
+ * thickness); the head (top edge) is stained in the volume's colour.
+ */
+export function drawPageEdge(design, { head = false, vertical = false } = {}) {
+  const f = createFace(8, 8, 32, design.seed + (head ? 21 : vertical ? 25 : 23));
+  const { ctx, P } = f;
+  ctx.fillStyle = head ? design.cloth : SERIES.edge;
+  ctx.fillRect(0, 0, P(8), P(8));
+  f.sctx.fillStyle = head ? 'rgb(0,150,0)' : 'rgb(0,235,0)';
+  f.sctx.fillRect(0, 0, P(8), P(8));
+  for (let i = 0; i < P(8); i += 1.6) {
+    const a = head ? 0.05 + f.rand() * 0.1 : 0.04 + f.rand() * 0.1;
+    ctx.fillStyle = head ? `rgba(0,0,0,${a})` : `rgba(110,90,60,${a})`;
+    f.hctx.fillStyle = 'rgba(90,90,90,0.6)';
+    if (vertical) {
+      ctx.fillRect(i, 0, 0.8, P(8));
+      f.hctx.fillRect(i, 0, 0.8, P(8));
+    } else {
+      ctx.fillRect(0, i, P(8), 0.8);
+      f.hctx.fillRect(0, i, P(8), 0.8);
+    }
+  }
+  const out = f.finish({ normalStrength: 1.2 });
+  for (const key of ['map', 'normalMap', 'surface']) out[key].wrapS = out[key].wrapT = 1000; // RepeatWrapping
+  return out;
+}

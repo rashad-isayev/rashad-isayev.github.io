@@ -6,6 +6,7 @@ import { CameraRig } from '../scene/camera-rig.js';
 import { BookModel } from '../scene/book-model.js';
 import { BOOK_DESIGNS } from '../scene/book-designs.js';
 import { setMaxAnisotropy } from '../scene/textures.js';
+import { setAnisotropy } from '../scene/procedural/maps.js';
 import { BookController } from '../book/controller.js';
 import { ShelfInput } from './shelf-input.js';
 import { ShelfButtons } from '../ui/shelf-buttons.js';
@@ -28,6 +29,7 @@ export class App {
   init() {
     const stage = (this.stage = createStage(this.container));
     setMaxAnisotropy(stage.renderer.capabilities.getMaxAnisotropy());
+    setAnisotropy(stage.renderer.capabilities.getMaxAnisotropy());
 
     this.lighting = buildLighting(stage.scene, { quality: stage.isCoarse ? 'low' : 'high' });
     const { slots } = buildRoom(stage.scene, BOOK_DESIGNS);
@@ -93,7 +95,7 @@ export class App {
     this.loop.add((dt) => this.controller.update(dt));
     this.loop.add((dt) => this.hooks.reader?.update?.(dt) ?? false);
 
-    const focusX = (slots.home.x + slots.projects.x) / 2;
+    const focusX = (slots.home.x + slots.blog.x) / 2;
     stage.onResize((size) => {
       this.rig.frame(size.aspect, focusX);
       this.controller.relayout();

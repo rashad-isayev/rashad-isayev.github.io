@@ -1,291 +1,569 @@
 import * as THREE from 'three';
-import { oakTexture, plasterTexture, nicheBackTexture, nicheSideTexture, fillerSpineTexture, composeFace } from './textures.js';
+import { board, merge, at } from './geometry.js';
+import { woodTextures } from './procedural/wood.js';
+import { makeNoise } from './procedural/noise.js';
+import { canvas, dataTexture, normalFromHeight } from './procedural/maps.js';
+import { buildRow, B, PALETTE } from './shelf-books.js';
+import { plasterTexture } from './textures.js';
 import { seededRandom } from '../core/math.js';
 
 /**
- * The room: a plaster wall with a shelf niche, three oak shelf boards, the
- * books that are only there for atmosphere, a brass bookend, a short stack of
- * books lying flat and a ceramic vessel.
+ * The room: a wall of built-in walnut bookcases, floor to ceiling.
  *
- * World units are centimetres. The wall face is z = 0; the niche goes back to
- * z = −NICHE.depth. The main shelf's top surface is y = 0.
+ * It is wider and taller than the screen on purpose. The visitor stands at
+ * the centre bay, at eye level with the shelf that holds the four portfolio
+ * books, and as they look around (see camera-rig.js) the rest of the case
+ * comes into view: more bays to either side, the upper shelves and cornice
+ * above, the lower shelves and the base cupboards below. Nothing ends at the
+ * edge of the screen.
+ *
+ * Construction, as a cabinetmaker would build it:
+ *   - a plinth, recessed for the feet, carrying base cupboards with
+ *     frame-and-panel doors and slim brass pulls;
+ *   - a deeper counter on top of the cupboards;
+ *   - the open case: uprights (stiles) proud of the shelves, shelves with a
+ *     deeper front lipping that hides a strip of warm light under each one,
+ *     and back panels covered in grasscloth;
+ *   - a top rail and stepped cornice meeting the ceiling.
+ *
+ * World units are centimetres. z = 0 is the front edge of the shelves; the
+ * back panels are at z = −CASE.depth. The main shelf's top surface is y = 0.
  */
-export const NICHE = {
-  halfWidth: 50,
-  depth: 32,
-  bottom: -46,
-  top: 72,
-  board: 2.4,
-  shelves: [0, 34], // top surfaces of the open shelf boards
-  cabinetTop: -2.4, // closed oak cabinet below the main shelf
+export const CASE = {
+  floor: -142,
+  ceiling: 128,
+  depth: 30,
+  board: 2.6, // shelf board
+  lip: 4.2, // visible height of a shelf's front lipping
+  stile: 3.8,
+  centre: 48, // half the centre bay's inner width
+  bay: 72, // inner width of the side bays
+  sideBays: 2,
+  rows: [-31, 0, 37, 74], // top surfaces of the open shelves
+  counter: -62, // top of the cupboards' counter
+  counterT: 3.2,
+  top: 108, // underside of the top rail
 };
 
-/** The interactive books' order and spacing on the main shelf. */
-const MAIN_ROW = [
-  { kind: 'filler', T: 2.6, H: 22.8, color: '#7d4e3a', bands: 2 },
-  { kind: 'filler', T: 3.6, H: 24.6, color: '#d6cdbb', bands: 0 },
-  { kind: 'filler', T: 2.2, H: 21.0, color: '#5f6b6d', bands: 2 },
-  { kind: 'filler', T: 4.0, H: 25.6, color: '#3f4a3c', bands: 1 },
-  { kind: 'filler', T: 2.8, H: 23.2, color: '#b9a58a', bands: 2 },
-  { kind: 'filler', T: 1.8, H: 20.4, color: '#6d5f73', bands: 0 },
-  { kind: 'filler', T: 3.2, H: 24.0, color: '#8a7b68', bands: 2 },
-  { kind: 'filler', T: 2.5, H: 22.2, color: '#2e3440', bands: 1 },
-  { kind: 'filler', T: 3.0, H: 21.6, color: '#c4b49a', bands: 0 },
-  { kind: 'leaning', T: 2.4, H: 23.0, color: '#a3816a', bands: 2 },
-  { kind: 'book', id: 'home' },
-  { kind: 'filler', T: 3.1, H: 21.4, color: '#a89f8e', bands: 2 },
-  { kind: 'book', id: 'about' },
-  { kind: 'book', id: 'projects' },
-  { kind: 'bookend' },
-];
+/** The x extents of every bay, left to right: [{x0, x1, kind}]. */
+export function bays() {
+  const { centre, bay, stile, sideBays } = CASE;
+  const out = [{ x0: -centre, x1: centre, kind: 'centre', index: 0 }];
+  let edge = centre;
+  for (let i = 1; i <= sideBays; i++) {
+    const x0 = edge + stile;
+    out.push({ x0, x1: x0 + bay, kind: 'side', index: i });
+    out.unshift({ x0: -(x0 + bay), x1: -x0, kind: 'side', index: -i });
+    edge = x0 + bay;
+  }
+  return out;
+}
 
 export function buildRoom(scene, designs) {
   const group = new THREE.Group();
   group.name = 'room';
   scene.add(group);
 
-  const oak = oakTexture();
-  const oakMat = new THREE.MeshStandardMaterial({ map: oak, roughness: 0.62, metalness: 0 });
-  const plaster = plasterTexture();
-  plaster.repeat.set(4, 4);
-  const wallMat = new THREE.MeshStandardMaterial({ map: plaster, roughness: 0.97, metalness: 0 });
-
-  const { halfWidth: hw, depth, bottom, top, board, shelves } = NICHE;
-  const nicheH = top - bottom;
-
-  // --- Wall around the niche ------------------------------------------
-  const wallPiece = (w, h, x, y) => {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), wallMat);
-    m.position.set(x, y, 0);
-    m.receiveShadow = true;
-    group.add(m);
-  };
-  const far = 400;
-  wallPiece(far - hw, 2 * far, -(hw + (far - hw) / 2), 0);
-  wallPiece(far - hw, 2 * far, hw + (far - hw) / 2, 0);
-  wallPiece(2 * hw, far - top, 0, top + (far - top) / 2);
-  wallPiece(2 * hw, far + bottom, 0, bottom - (far + bottom) / 2);
-
-  // --- Niche interior --------------------------------------------------
-  const backMat = new THREE.MeshStandardMaterial({
-    map: nicheBackTexture({ width: 2 * hw, height: nicheH, shelfTops: shelves.map((s) => s - bottom), boardThickness: board }),
-    roughness: 0.97,
+  const wood = woodTextures('walnut');
+  const walnut = new THREE.MeshStandardMaterial({
+    map: wood.map,
+    normalMap: wood.normalMap,
+    normalScale: new THREE.Vector2(0.35, 0.35),
+    roughnessMap: wood.roughnessMap,
+    roughness: 1,
+    metalness: 0,
   });
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, nicheH), backMat);
-  back.position.set(0, bottom + nicheH / 2, -depth);
-  back.receiveShadow = true;
-  group.add(back);
+  const brass = new THREE.MeshStandardMaterial({ color: '#b39260', roughness: 0.36, metalness: 1 });
 
-  const sideMat = new THREE.MeshStandardMaterial({ map: nicheSideTexture(), roughness: 0.97 });
-  for (const dir of [-1, 1]) {
-    const side = new THREE.Mesh(new THREE.PlaneGeometry(depth, nicheH), sideMat);
-    side.position.set(dir * hw, bottom + nicheH / 2, -depth / 2);
-    side.rotation.y = -dir * Math.PI / 2;
-    side.receiveShadow = true;
-    group.add(side);
-  }
-  const ceiling = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, depth), sideMat);
-  ceiling.position.set(0, top, -depth / 2);
-  ceiling.rotation.x = Math.PI / 2;
-  group.add(ceiling);
-
-  // A slim oak lip framing the niche gives the opening a crafted edge.
-  const lip = (w, h, x, y) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, 1.2), oakMat);
-    m.position.set(x, y, -0.6);
-    m.castShadow = m.receiveShadow = true;
-    group.add(m);
-  };
-  lip(1.2, nicheH + 1.2, -hw + 0.6 - 1.2, bottom + nicheH / 2);
-  lip(1.2, nicheH + 1.2, hw - 0.6 + 1.2, bottom + nicheH / 2);
-
-  // --- Shelf boards ----------------------------------------------------
-  for (const y of shelves) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(2 * hw, board, depth + 0.8), oakMat);
-    m.position.set(0, y - board / 2, -depth / 2 + 0.4);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    group.add(m);
-  }
-
-  // --- Books and objects ---------------------------------------------------
-  const slots = layoutMainShelf(group, designs);
-  dressUpperShelf(group);
-  buildCabinet(group, oakMat);
-  dressRightOfMainShelf(group);
+  const allBays = bays();
+  buildCarcass(group, walnut, allBays);
+  buildBackPanels(group, allBays);
+  buildCupboards(group, walnut, brass, allBays);
+  buildShell(group, allBays);
+  const slots = fillShelves(group, designs, allBays, brass);
 
   return { group, slots };
 }
 
 /* ------------------------------------------------------------------------ */
 
-const fillerMaterials = new Map();
-function fillerMesh({ T, H, D = 18 + (H - 20) * 0.6, color, bands, seed }) {
-  const key = `${color}-${bands}-${T}-${H}`;
-  let spineMat = fillerMaterials.get(key);
-  if (!spineMat) {
-    const tex = fillerSpineTexture({ w: T, h: H, color, seed, bands });
-    spineMat = new THREE.MeshStandardMaterial({ map: tex.map, roughness: 0.9 });
-    fillerMaterials.set(key, spineMat);
-  }
-  const sideMat = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
-  const pageMat = new THREE.MeshStandardMaterial({ color: '#e9e0cc', roughness: 0.95 });
-  // Spine faces +z (towards the room); pages show on top and at the back.
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(T, H, D), [sideMat, sideMat, pageMat, pageMat, spineMat, pageMat]);
-  mesh.castShadow = true;
-  mesh.receiveShadow = true;
-  return { mesh, depth: D };
-}
+/** Uprights, shelves with lipping, counter, top rail and cornice: one mesh. */
+function buildCarcass(group, walnut, allBays) {
+  const { depth, board: bt, lip, stile, rows, counter, counterT, top, ceiling } = CASE;
+  const parts = [];
+  let seed = 1;
+  const add = (sx, sy, sz, x, y, z, grain, radius = 0.22) =>
+    parts.push({ geometry: board(sx, sy, sz, { grain, radius, seed: seed++ }), matrix: at(x, y, z) });
 
-function layoutMainShelf(group, designs) {
-  const rand = seededRandom(21);
-  const slots = {};
-  const shelfTop = NICHE.shelves[0];
-  let x = -NICHE.halfWidth + 0.3;
-  let leaning = null;
+  const left = allBays[0].x0 - stile;
+  const right = allBays[allBays.length - 1].x1 + stile;
+  const caseBottom = counter;
+  const caseTop = top + 12;
 
-  for (const item of MAIN_ROW) {
-    if (item.kind === 'filler') {
-      const { mesh, depth } = fillerMesh({ ...item, seed: Math.floor(rand() * 1000) });
-      const spineZ = -0.6 - rand() * 0.9;
-      mesh.position.set(x + item.T / 2, shelfTop + item.H / 2, spineZ - depth / 2);
-      group.add(mesh);
-      x += item.T + 0.08 + rand() * 0.1;
-    } else if (item.kind === 'leaning') {
-      // Leaves a gap and leans into it, resting against the next book.
-      leaning = { item, x };
-      x += item.T + 3.6;
-    } else if (item.kind === 'book') {
-      const { T, H, W } = designs[item.id].dims;
-      slots[item.id] = {
-        x: x + T / 2,
-        y: shelfTop + H / 2 + 0.02,
-        z: -0.9, // spine plane
-        width: T,
-        height: H,
-        depth: W,
-      };
-      x += T + 0.16;
-    } else if (item.kind === 'bookend') {
-      addBookend(group, x + 0.05, shelfTop);
-      x += 3;
+  // Uprights: one between every pair of bays and at both ends, 1 cm proud of the shelves.
+  const stileXs = [allBays[0].x0 - stile / 2, ...allBays.map((b) => b.x1 + stile / 2)];
+  for (const x of stileXs) add(stile, caseTop - caseBottom, depth + 1.0, x, (caseTop + caseBottom) / 2, -depth / 2 + 0.5, 'y', 0.3);
+
+  // Shelves: a board, with a deeper front lip that hides the light strip.
+  for (const b of allBays) {
+    const w = b.x1 - b.x0;
+    const cx = (b.x0 + b.x1) / 2;
+    for (const y of rows) {
+      add(w, bt, depth - 1.6, cx, y - bt / 2, -depth / 2 - 0.8, 'x', 0.12);
+      add(w, lip, 1.6, cx, y - lip / 2, -0.8, 'x', 0.25);
     }
   }
 
-  if (leaning) {
-    const { item } = leaning;
-    const { mesh, depth } = fillerMesh({ ...item, seed: 99 });
-    const pivotX = leaning.x + item.T; // bottom-right edge rests on the shelf
-    const restAgainst = slots.home.x - slots.home.width / 2 - 0.05;
-    const angle = Math.asin(Math.min(0.5, (restAgainst - pivotX) / item.H));
-    const pivot = new THREE.Group();
-    pivot.position.set(pivotX, shelfTop, -1.2 - depth / 2);
-    pivot.rotation.z = -angle;
-    mesh.position.set(-item.T / 2, item.H / 2, 0);
-    pivot.add(mesh);
-    group.add(pivot);
+  // Counter over the cupboards: deeper, with a softly rounded front edge.
+  add(right - left + 6, counterT, depth + 13, (left + right) / 2, counter - counterT / 2, -depth / 2 + 5.5, 'x', 0.9);
+
+  // Top rail, then a stepped cornice up to the ceiling.
+  add(right - left, 12, depth + 1.0, (left + right) / 2, top + 6, -depth / 2 + 0.5, 'x', 0.3);
+  add(right - left + 3, 2.4, depth + 3.5, (left + right) / 2, top + 13.2, -depth / 2 + 1.75, 'x', 0.6);
+  add(right - left + 6, ceiling - (top + 14.4), depth + 5, (left + right) / 2, (ceiling + top + 14.4) / 2, -depth / 2 + 2.5, 'x', 0.3);
+
+  const mesh = new THREE.Mesh(merge(parts), walnut);
+  mesh.castShadow = true;
+  mesh.receiveShadow = true;
+  group.add(mesh);
+
+  // Warm light strips under every shelf, behind the lipping (seen from below
+  // on the shelves above eye level).
+  const strip = new THREE.MeshBasicMaterial({ color: '#fff1d8' });
+  const stripParts = [];
+  for (const b of allBays) {
+    for (const y of rows.slice(1)) {
+      const g = new THREE.BoxGeometry(b.x1 - b.x0 - 4, 0.25, 0.9);
+      stripParts.push({ geometry: g, matrix: at((b.x0 + b.x1) / 2, y - bt - 0.15, -2.4) });
+    }
+  }
+  group.add(new THREE.Mesh(merge(stripParts), strip));
+}
+
+/**
+ * Grasscloth back panels. The light from the strip under each shelf is
+ * baked in as an emissive wash (strongest a hand's width below the shelf,
+ * fading downwards), and the occlusion where the panel meets the shelves
+ * and uprights is painted into its colour.
+ */
+function buildBackPanels(group, allBays) {
+  const { depth, counter, top } = CASE;
+  const height = top - counter;
+  const textures = new Map();
+  for (const b of allBays) {
+    const w = b.x1 - b.x0;
+    const key = Math.round(w);
+    if (!textures.has(key)) textures.set(key, backPanelTextures(w, height));
+    const t = textures.get(key);
+    const mat = new THREE.MeshStandardMaterial({
+      map: t.map,
+      normalMap: t.normalMap,
+      normalScale: new THREE.Vector2(0.6, 0.6),
+      emissive: '#ffcf96',
+      emissiveMap: t.wash,
+      emissiveIntensity: b.kind === 'centre' ? 0.22 : 0.18,
+      roughness: 0.92,
+    });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, height), mat);
+    m.position.set((b.x0 + b.x1) / 2, counter + height / 2, -depth);
+    m.receiveShadow = true;
+    group.add(m);
+  }
+}
+
+function backPanelTextures(w, h) {
+  const ppc = 4;
+  const W = Math.round(w * ppc);
+  const H = Math.round(h * ppc);
+  const { rows, counter, top, board: bt } = CASE;
+  const toY = (y) => (top - y) * ppc;
+  const rand = seededRandom(Math.round(w * 13));
+  const { noise2 } = makeNoise(17);
+
+  // Colour: warm stone grasscloth with horizontal fibres.
+  const color = canvas(W, H);
+  const ctx = color.getContext('2d');
+  ctx.fillStyle = '#4b5a4c';
+  ctx.fillRect(0, 0, W, H);
+  const height = new Float32Array(W * H).fill(0.5);
+  for (let y = 0; y < H; y++) {
+    const fibre = noise2(0.5, y * 0.9, 4, 1e6) * 0.5 + noise2(3.1, y * 2.3, 4, 1e6) * 0.5;
+    for (let x = 0; x < W; x++) {
+      const n = noise2(x * 0.02, y * 0.9, 1e6, 1e6);
+      height[y * W + x] = fibre * 0.6 + n * 0.4;
+    }
+    const a = (fibre - 0.5) * 0.18;
+    ctx.fillStyle = a > 0 ? `rgba(230,236,214,${a * 0.7})` : `rgba(20,26,18,${-a})`;
+    ctx.fillRect(0, y, W, 1);
+  }
+  // Vertical seams between grasscloth widths every ~91 cm are hidden by
+  // the uprights; slubs give the weave its hand-made irregularity.
+  for (let i = 0; i < W * H * 0.0015; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(220,228,200,0.1)' : 'rgba(15,20,12,0.16)';
+    ctx.fillRect(rand() * W, rand() * H, 8 + rand() * 40, 1);
   }
 
+  // Occlusion: under each shelf, above each shelf (behind the books) and at the uprights.
+  const shelfTops = [...rows, counter];
+  for (const y of shelfTops) {
+    const under = toY(y - bt);
+    if (y !== counter) {
+      const g = ctx.createLinearGradient(0, under, 0, under + 7 * ppc);
+      g.addColorStop(0, 'rgba(12,14,9,0.45)');
+      g.addColorStop(1, 'rgba(12,14,9,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, under, W, 7 * ppc);
+    }
+    const above = toY(y);
+    const g2 = ctx.createLinearGradient(0, above, 0, above - 12 * ppc);
+    g2.addColorStop(0, 'rgba(12,14,9,0.42)');
+    g2.addColorStop(1, 'rgba(12,14,9,0)');
+    ctx.fillStyle = g2;
+    ctx.fillRect(0, above - 12 * ppc, W, 12 * ppc);
+  }
+  {
+    const g = ctx.createLinearGradient(0, 0, 0, 10 * ppc);
+    g.addColorStop(0, 'rgba(12,14,9,0.45)');
+    g.addColorStop(1, 'rgba(12,14,9,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, W, 10 * ppc);
+  }
+  for (const side of [0, 1]) {
+    const x0 = side ? W : 0;
+    const x1 = side ? W - 9 * ppc : 9 * ppc;
+    const g = ctx.createLinearGradient(x0, 0, x1, 0);
+    g.addColorStop(0, 'rgba(12,14,9,0.32)');
+    g.addColorStop(1, 'rgba(12,14,9,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(Math.min(x0, x1), 0, 9 * ppc, H);
+  }
+
+  // Light wash from the strip under each shelf (and the top rail).
+  const wash = canvas(W, H);
+  const wctx = wash.getContext('2d');
+  wctx.fillStyle = '#000';
+  wctx.fillRect(0, 0, W, H);
+  for (const y of [...rows.slice(1), top]) {
+    const under = toY(y === top ? top : y - bt);
+    const reach = 30 * ppc;
+    const g = wctx.createLinearGradient(0, under, 0, under + reach);
+    g.addColorStop(0, 'rgba(255,255,255,0.25)');
+    g.addColorStop(0.16, 'rgba(255,255,255,0.75)');
+    g.addColorStop(0.45, 'rgba(255,255,255,0.28)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    wctx.fillStyle = g;
+    wctx.fillRect(0, under, W, reach);
+  }
+  // Fade the wash towards the uprights.
+  wctx.globalCompositeOperation = 'destination-in';
+  const side = wctx.createLinearGradient(0, 0, W, 0);
+  side.addColorStop(0, 'rgba(0,0,0,0.25)');
+  side.addColorStop(0.18, 'rgba(0,0,0,1)');
+  side.addColorStop(0.82, 'rgba(0,0,0,1)');
+  side.addColorStop(1, 'rgba(0,0,0,0.25)');
+  wctx.fillStyle = side;
+  wctx.fillRect(0, 0, W, H);
+  wctx.globalCompositeOperation = 'destination-over';
+  wctx.fillStyle = '#000';
+  wctx.fillRect(0, 0, W, H);
+
+  return {
+    map: dataTexture(color, { repeat: false }),
+    wash: dataTexture(wash, { repeat: false }),
+    normalMap: dataTexture(normalFromHeight(height, W, H, 1.6, false), { srgb: false, repeat: false }),
+  };
+}
+
+/* ------------------------------------------------------------------------ */
+
+/** Base cupboards: frame-and-panel doors, brass bar pulls, recessed plinth. */
+function buildCupboards(group, walnut, brass, allBays) {
+  const { floor, counter, counterT, depth, stile } = CASE;
+  const plinth = 10;
+  const front = 7.6; // door faces stand forward of the open shelves
+  const yTop = counter - counterT - 0.4;
+  const yBot = floor + plinth;
+  const h = yTop - yBot;
+  const parts = [];
+  const pulls = [];
+  let seed = 100;
+
+  const left = allBays[0].x0 - stile;
+  const right = allBays[allBays.length - 1].x1 + stile;
+
+  // Carcass front between doors and the recessed plinth.
+  parts.push({ geometry: board(right - left, h + 0.4, 2, { grain: 'x', seed: seed++ }), matrix: at((left + right) / 2, yBot + h / 2, front - 3) });
+  parts.push({ geometry: board(right - left, plinth, 2, { grain: 'x', seed: seed++ }), matrix: at((left + right) / 2, floor + plinth / 2, front - 8) });
+  parts.push({ geometry: board(right - left, plinth + 0.1, depth + 8, { grain: 'x', seed: seed++ }), matrix: at((left + right) / 2, floor + plinth / 2, front - 9 - (depth + 8) / 2) });
+
+  const door = (x0, x1, handleSide) => {
+    const w = x1 - x0;
+    const cx = (x0 + x1) / 2;
+    const cy = yBot + h / 2;
+    const fr = 6.5; // frame width
+    const t = 2.0;
+    const z = front - 1;
+    const add = (sx, sy, sz, x, y, zz, grain, r = 0.18) => parts.push({ geometry: board(sx, sy, sz, { grain, radius: r, seed: seed++ }), matrix: at(x, y, zz) });
+    add(fr, h, t, x0 + fr / 2, cy, z, 'y'); // stiles
+    add(fr, h, t, x1 - fr / 2, cy, z, 'y');
+    add(w - 2 * fr, fr, t, cx, yBot + h - fr / 2, z, 'x'); // rails
+    add(w - 2 * fr, fr, t, cx, yBot + fr / 2, z, 'x');
+    // The panel sits a few millimetres back, with a raised field.
+    add(w - 2 * fr + 0.4, h - 2 * fr + 0.4, 1.0, cx, cy, z - 0.55, 'y', 0.1);
+    add(w - 2 * fr - 4.0, h - 2 * fr - 4.0, 1.0, cx, cy, z - 0.25, 'y', 0.6);
+    // Slim brass bar pull, near the meeting edge, upper third.
+    const px = handleSide > 0 ? x1 - fr / 2 : x0 + fr / 2;
+    const bar = new THREE.CylinderGeometry(0.42, 0.42, 16, 20);
+    pulls.push({ geometry: bar, matrix: at(px, yTop - 22, z + 2.6) });
+    for (const dy of [-6.5, 6.5]) {
+      const post = new THREE.CylinderGeometry(0.3, 0.36, 2.2, 14);
+      pulls.push({ geometry: post, matrix: at(px, yTop - 22 + dy, z + 1.5, Math.PI / 2) });
+    }
+  };
+
+  const gap = 0.3;
+  for (const b of allBays) {
+    const x0 = b.x0 - stile / 2 + gap;
+    const x1 = b.x1 + stile / 2 - gap;
+    if (b.kind === 'centre') {
+      const mid = (x0 + x1) / 2;
+      door(x0, mid - gap / 2, 1);
+      door(mid + gap / 2, x1, -1);
+    } else {
+      door(x0, x1, b.index < 0 ? 1 : -1);
+    }
+  }
+
+  const doors = new THREE.Mesh(merge(parts), walnut);
+  doors.castShadow = doors.receiveShadow = true;
+  group.add(doors);
+  const handles = new THREE.Mesh(merge(pulls), brass);
+  handles.castShadow = true;
+  group.add(handles);
+}
+
+/** Plaster walls around the case, the ceiling and an oak floor. */
+function buildShell(group, allBays) {
+  const { floor, ceiling, stile } = CASE;
+  const plaster = plasterTexture({ color: '#e6ddcf' });
+  plaster.repeat.set(3, 3);
+  const wallMat = new THREE.MeshStandardMaterial({ map: plaster, roughness: 0.96 });
+  const left = allBays[0].x0 - stile;
+  const right = allBays[allBays.length - 1].x1 + stile;
+  const far = 420;
+  for (const [x0, x1] of [[-far, left], [right, far]]) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, ceiling - floor), wallMat);
+    m.position.set((x0 + x1) / 2, (ceiling + floor) / 2, -CASE.depth - 2);
+    m.receiveShadow = true;
+    group.add(m);
+  }
+  const ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(2 * far, 400), wallMat);
+  ceilingMesh.rotation.x = Math.PI / 2;
+  ceilingMesh.position.set(0, ceiling, 160);
+  group.add(ceilingMesh);
+
+  const oak = woodTextures('oak', { size: 512, seed: 9 });
+  const floorMat = new THREE.MeshStandardMaterial({ map: oak.map, roughnessMap: oak.roughnessMap, roughness: 1, color: '#9c8a74' });
+  const floorGeo = new THREE.PlaneGeometry(2 * far, 400);
+  const uv = floorGeo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (2 * far) / 60, uv.getY(i) * 400 / 30);
+  const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+  floorMesh.rotation.x = -Math.PI / 2;
+  floorMesh.position.set(0, floor, 160);
+  floorMesh.receiveShadow = true;
+  group.add(floorMesh);
+}
+
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Books and the few objects that share the shelves. The centre bay's main
+ * shelf holds the four portfolio volumes between a pair of brass bookends;
+ * everything else is the owner's library, arranged the way real shelves
+ * end up: runs of a set, a row of mixed cloth, a few jackets, paperbacks,
+ * archive boxes, a stack lying flat, and the odd object.
+ */
+function fillShelves(group, designs, allBays, brass) {
+  const rand = seededRandom(5);
+  const slots = {};
+  const { rows, counter } = CASE;
+  const spineZ = -1.0;
+
+  for (const b of allBays) {
+    const isCentre = b.kind === 'centre';
+    const ppc = isCentre ? 16 : Math.abs(b.index) === 1 ? 12 : 9;
+    const shelfRows = [counter, ...rows];
+    shelfRows.forEach((y, ri) => {
+      const clear = (ri < shelfRows.length - 1 ? shelfRows[ri + 1] - CASE.board : CASE.top) - y;
+      const w = b.x1 - b.x0;
+      let items;
+      if (isCentre && y === 0) {
+        items = mainShelf(designs, group, brass, y, spineZ);
+      } else if (y === counter) {
+        items = counterItems(rand, w, group, y);
+      } else {
+        items = collection(rand, w - 0.6, Math.min(clear - 1.5, 31), group, brass, y, spineZ);
+      }
+      const row = buildRow({ items, x0: b.x0 + 0.3, y, z: spineZ, seed: Math.floor(rand() * 1e6), ppc });
+      group.add(row.group);
+      if (isCentre && y === 0) {
+        for (const id of Object.keys(designs)) {
+          const { T, H, W } = designs[id].dims;
+          slots[id] = { x: row.reserved[id] + T / 2, y: y + H / 2 + 0.02, z: -0.9, width: T, height: H, depth: W };
+        }
+      }
+    });
+  }
   return slots;
 }
 
-/** A half-disc of brushed brass holding the row upright. */
-function addBookend(group, x, shelfTop) {
-  const mat = new THREE.MeshStandardMaterial({ color: '#b8904f', roughness: 0.34, metalness: 1 });
-  const r = 7.5;
-  const geo = new THREE.CylinderGeometry(r, r, 2.2, 48, 1, false, 0, Math.PI);
-  const m = new THREE.Mesh(geo, mat);
-  // Turn the cylinder's axis to point along x: flat side down, curve upwards.
-  m.rotation.z = Math.PI / 2;
-  m.position.set(x + 1.1, shelfTop, -10);
+/** The main shelf: a run of books, then the series between bookends, then a stack and a vessel. */
+function mainShelf(designs, group, brass, y, z) {
+  const P = PALETTE;
+  const items = [
+    B(2.7, 24.8, 'cloth', P.ink), B(3.0, 22.6, 'leather', '#6b4a30'), B(2.3, 23.6, 'cloth', P.olive),
+    B(2.0, 21.2, 'jacket', P.sand, { accent: P.oxblood }),
+    B(2.4, 23.4, 'cloth', P.slate), B(3.2, 24.6, 'cloth', P.stone), B(2.1, 21.8, 'jacket', P.charcoal, { accent: P.terracotta }),
+    B(3.6, 25.8, 'leather', '#5a3a28'), B(2.6, 23.2, 'cloth', P.sage), B(1.8, 20.6, 'paperback', P.ochre, { accent: P.ink }),
+    B(2.9, 24.0, 'set', P.forest, { n: 1 }), B(2.9, 24.0, 'set', P.forest, { n: 2 }), B(2.9, 24.0, 'set', P.forest, { n: 3 }),
+    B(2.2, 22.4, 'cloth', P.tan),
+    { space: 2.2 },
+    { object: (x) => bookend(group, brass, x + 0.3, y, z, 1) },
+  ];
+  for (const id of Object.keys(designs)) items.push({ slot: id, width: designs[id].dims.T + 0.18 });
+  items.push({ object: (x) => bookend(group, brass, x + 0.3, y, z, -1) });
+  items.push({ space: 7 });
+  items.push({
+    stack: [
+      { T: 3.0, H: 27, D: 20, style: 'cloth', color: P.charcoal },
+      { T: 2.4, H: 24.5, D: 18, style: 'cloth', color: P.stone },
+      { T: 2.0, H: 22, D: 16, style: 'jacket', color: P.sand, accent: P.oxblood },
+    ],
+    rot: 0.03,
+  });
+  items.push({ object: (x) => vessel(group, x - 14.5, y + 7.4, z - 9, 0) && 0 });
+  return items;
+}
+
+function counterItems(rand, w, group, y) {
+  const P = PALETTE;
+  if (rand() > 0.55) return [{ space: w * (0.2 + rand() * 0.4) }, { object: (x) => vessel(group, x, y, -6, Math.floor(rand() * 3)) }];
+  return [
+    { space: w * (0.15 + rand() * 0.4) },
+    { stack: [{ T: 3.2, H: 29, D: 22, style: 'cloth', color: P.slate }, { T: 2.6, H: 26, D: 20, style: 'jacket', color: P.ivory, accent: P.ochre }], rot: -0.05 },
+  ];
+}
+
+/** A shelf's worth of the owner's library, made of plausible runs. */
+function collection(rand, width, maxH, group, brass, y, z) {
+  const P = PALETTE;
+  const items = [];
+  let used = 0;
+  const fits = (dw) => used + dw <= width;
+  const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+  const h = (lo, hi) => Math.min(maxH, lo + rand() * (hi - lo));
+  const t = (lo, hi) => +(lo + rand() * (hi - lo)).toFixed(2);
+  const push = (item, dw) => {
+    items.push(item);
+    used += dw;
+  };
+  const clothColours = [P.slate, P.stone, P.sage, P.olive, P.ink, P.oxblood, P.tan, P.sand, P.charcoal, P.mist, P.forest];
+  let guard = 0;
+
+  while (used < width - 3 && guard++ < 200) {
+    const r = rand();
+    if (r < 0.2) {
+      // A numbered set: same colour and height.
+      const n = 3 + Math.floor(rand() * 6);
+      const T = t(2.4, 3.6);
+      const H = h(22, 27);
+      const color = pick([P.forest, P.ink, P.oxblood, P.olive, P.slate, P.tan]);
+      for (let i = 1; i <= n && fits(T + 0.15); i++) push(B(T, H, 'set', color, { n: i }), T + 0.15);
+    } else if (r < 0.5) {
+      const n = 3 + Math.floor(rand() * 7);
+      for (let i = 0; i < n; i++) {
+        const T = t(1.6, 4.0);
+        if (!fits(T + 0.15)) break;
+        push(B(T, h(19, 27), pick(['cloth', 'cloth', 'leather']), pick(clothColours)), T + 0.15);
+      }
+    } else if (r < 0.68) {
+      const n = 2 + Math.floor(rand() * 5);
+      for (let i = 0; i < n; i++) {
+        const T = t(2.0, 4.4);
+        if (!fits(T + 0.15)) break;
+        push(B(T, h(21, 26), 'jacket', pick([P.ivory, P.sand, P.stone, P.charcoal, P.slate, P.terracotta]), { accent: pick([P.terracotta, P.ink, P.forest, P.ochre, P.oxblood]) }), T + 0.15);
+      }
+    } else if (r < 0.77) {
+      const n = 4 + Math.floor(rand() * 6);
+      const H = h(17.5, 19.5);
+      for (let i = 0; i < n; i++) {
+        const T = t(1.0, 2.2);
+        if (!fits(T + 0.12)) break;
+        push(B(T, H + rand() * 0.6, 'paperback', pick([P.ivory, P.ochre, P.terracotta, P.slate, P.sage]), { accent: pick([P.terracotta, P.ink, P.forest]) }), T + 0.12);
+      }
+    } else if (r < 0.84 && maxH > 27) {
+      const n = 1 + Math.floor(rand() * 3);
+      const color = pick([P.stone, P.slate, P.sand]);
+      for (let i = 0; i < n; i++) {
+        if (!fits(9.6)) break;
+        push(B(9.2, Math.min(maxH, 27.5), 'archive', color, { D: 25, n: String.fromCharCode(65 + Math.floor(rand() * 20)) + ' ' + (1 + Math.floor(rand() * 9)) }), 9.4);
+      }
+    } else if (r < 0.92) {
+      const W = h(22, 28);
+      if (!fits(W + 1)) break;
+      const n = 2 + Math.floor(rand() * 3);
+      const stack = Array.from({ length: n }, (_, i) => ({ T: t(2, 3.6), H: W - i * (rand() * 2), D: W * 0.72, style: pick(['cloth', 'jacket', 'cloth']), color: pick(clothColours) }));
+      push({ stack, rot: (rand() - 0.5) * 0.1 }, W + 0.6);
+      if (rand() > 0.5 && fits(6)) {
+        const top = stack.reduce((s, b) => s + b.T, 0);
+        push({ object: (x) => (vessel(group, x - W / 2 - 0.6, y + top, z - 9, Math.floor(rand() * 3)), 0) }, 0);
+      }
+    } else {
+      // A gap, closed by a bookend.
+      if (!fits(8)) break;
+      push({ object: (x) => bookend(group, brass, x + 0.3, y, z, -1) }, 0.6);
+      push({ space: 5 + rand() * 6 }, 5);
+    }
+  }
+  return items;
+}
+
+/* ------------------------------------------------------------------------ */
+
+const bookendGeo = (() => {
+  // An L of folded brass sheet: an upright plate and a foot that slides under the books.
+  const up = board(0.45, 15, 11, { grain: 'y', radius: 0.12 });
+  const foot = board(9, 0.25, 11, { grain: 'x', radius: 0.08 });
+  return { up, foot };
+})();
+
+/** Returns the width it takes on the shelf. `facing` 1 = books to its right. */
+function bookend(group, brass, x, y, z, facing) {
+  const g = merge([
+    { geometry: bookendGeo.up, matrix: at(x, y + 7.5, z - 7.5) },
+    { geometry: bookendGeo.foot, matrix: at(x + facing * 4.6, y + 0.125, z - 7.5) },
+  ]);
+  const m = new THREE.Mesh(g, brass);
   m.castShadow = m.receiveShadow = true;
   group.add(m);
+  return 0.6;
 }
 
-function dressRightOfMainShelf(group) {
-  const shelfTop = NICHE.shelves[0];
-  const stack = [
-    { w: 27, d: 20, t: 3.2, color: '#3f4a3c', rot: 0.03 },
-    { w: 24, d: 17.5, t: 2.5, color: '#d6cdbb', rot: -0.05 },
-    { w: 21, d: 15.5, t: 2.0, color: '#7d4e3a', rot: 0.08 },
-  ];
-  let y = shelfTop;
-  stack.forEach((b, i) => {
-    const cover = new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.88 });
-    const pages = new THREE.MeshStandardMaterial({ color: '#ebe2cf', roughness: 0.95 });
-    const spine = composeFace({ w: b.w, h: b.t, material: 'cloth', color: b.color, seed: 40 + i, ppc: 16 });
-    const spineMat = new THREE.MeshStandardMaterial({ map: spine.map, roughness: 0.88 });
-    const m = new THREE.Mesh(new THREE.BoxGeometry(b.w, b.t, b.d), [pages, pages, cover, cover, spineMat, pages]);
-    m.position.set(27 + i * 0.6, y + b.t / 2, -b.d / 2 - 2.2);
-    m.rotation.y = b.rot;
-    m.castShadow = m.receiveShadow = true;
-    group.add(m);
-    y += b.t;
-  });
+const VESSELS = [
+  // Stoneware bottle.
+  { colour: '#e2dbcd', profile: [[0, 0], [2.6, 0], [3.1, 0.4], [3.6, 2.0], [3.7, 4.2], [3.2, 6.6], [2.2, 8.0], [1.9, 9.0], [2.1, 9.4], [1.7, 9.4], [1.5, 8.6], [0, 8.6]] },
+  // Low bowl, dark glaze.
+  { colour: '#3b3a36', profile: [[0, 0], [3.2, 0], [4.6, 0.6], [6.0, 2.2], [6.6, 4.0], [6.3, 4.1], [5.6, 2.6], [4.2, 1.3], [0, 1.0]] },
+  // Tall cylinder vase, celadon.
+  { colour: '#a9b4a2', profile: [[0, 0], [3.0, 0], [3.2, 0.3], [3.3, 14], [3.0, 14.2], [2.8, 13.9], [0, 13.6]] },
+];
 
-  // A matte stoneware vessel on the stack.
-  const profile = [
-    [0, 0], [2.6, 0], [3.1, 0.4], [3.6, 2.0], [3.7, 4.2], [3.2, 6.6], [2.2, 8.0], [1.9, 9.0], [2.1, 9.4], [1.7, 9.4], [1.5, 8.6], [0, 8.6],
-  ].map(([px, py]) => new THREE.Vector2(px, py));
-  const vessel = new THREE.Mesh(
-    new THREE.LatheGeometry(profile, 48),
-    new THREE.MeshStandardMaterial({ color: '#e6e0d4', roughness: 0.7, metalness: 0 })
-  );
-  vessel.position.set(30, y, -12);
-  vessel.castShadow = vessel.receiveShadow = true;
-  group.add(vessel);
-}
-
-function dressUpperShelf(group) {
-  const rand = seededRandom(77);
-  const shelfTop = NICHE.shelves[1];
-  const colors = ['#5f6b6d', '#d6cdbb', '#8a7b68', '#3f4a3c', '#b9a58a', '#7d4e3a', '#2e3440', '#c4b49a', '#6d5f73', '#a3816a'];
-  let x = -NICHE.halfWidth + 0.3;
-  for (let i = 0; i < 15; i++) {
-    const T = 1.8 + rand() * 2.6;
-    const H = 20 + rand() * 7;
-    const { mesh, depth } = fillerMesh({ T, H, color: colors[i % colors.length], bands: Math.floor(rand() * 3), seed: 200 + i });
-    mesh.position.set(x + T / 2, shelfTop + H / 2, -0.8 - rand() * 1.2 - depth / 2);
-    group.add(mesh);
-    x += T + 0.1;
-  }
-  // A short horizontal stack on the right.
-  let y = shelfTop;
-  for (let i = 0; i < 4; i++) {
-    const t = 2 + rand() * 1.5;
-    const w = 22 - i * 1.5;
-    const m = new THREE.Mesh(
-      new THREE.BoxGeometry(w, t, 16 - i),
-      new THREE.MeshStandardMaterial({ color: colors[(i * 3) % colors.length], roughness: 0.9 })
-    );
-    m.position.set(26, y + t / 2, -12);
-    m.rotation.y = (rand() - 0.5) * 0.15;
-    m.castShadow = m.receiveShadow = true;
-    group.add(m);
-    y += t;
-  }
-}
-
-/** Closed oak cabinet doors below the open shelves, with small brass pulls. */
-function buildCabinet(group, oakMat) {
-  const { halfWidth: hw, bottom, cabinetTop } = NICHE;
-  const h = cabinetTop - bottom;
-  const gap = 0.35;
-  const doorW = hw - gap * 1.5;
-  const pull = new THREE.MeshStandardMaterial({ color: '#b8904f', roughness: 0.34, metalness: 1 });
-  for (const dir of [-1, 1]) {
-    const door = new THREE.Mesh(new THREE.BoxGeometry(doorW, h - gap * 2, 1.8), oakMat);
-    door.position.set(dir * (gap / 2 + doorW / 2), bottom + h / 2, -1.2);
-    door.castShadow = door.receiveShadow = true;
-    group.add(door);
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.7, 1.4, 24), pull);
-    knob.rotation.x = Math.PI / 2;
-    knob.position.set(dir * 3.2, cabinetTop - 6, 0.3);
-    knob.castShadow = true;
-    group.add(knob);
-  }
-  // Dark reveal behind the door gaps.
-  const reveal = new THREE.Mesh(new THREE.PlaneGeometry(2 * hw, h), new THREE.MeshStandardMaterial({ color: '#2b2219', roughness: 1 }));
-  reveal.position.set(0, bottom + h / 2, -2.2);
-  group.add(reveal);
+function vessel(group, x, y, z, kind = 0) {
+  const v = VESSELS[kind % VESSELS.length];
+  const geo = new THREE.LatheGeometry(v.profile.map(([px, py]) => new THREE.Vector2(px, py)), 40);
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: v.colour, roughness: kind === 1 ? 0.35 : 0.7, metalness: 0 }));
+  m.position.set(x + 4, y, z);
+  m.castShadow = m.receiveShadow = true;
+  group.add(m);
+  return 9;
 }

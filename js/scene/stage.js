@@ -37,7 +37,7 @@ export function createStage(container) {
   // A soft, neutral environment for subtle reflections on foil, brass and leather.
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.32;
+  scene.environmentIntensity = 0.45;
   pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(36, 1, 2, 800);

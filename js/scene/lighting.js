@@ -11,10 +11,10 @@ import { windowCookieTexture } from './textures.js';
  *  - Fill: a faint cool light from the right so shadows are never black.
  */
 export function buildLighting(scene, { quality = 'high' } = {}) {
-  const hemi = new THREE.HemisphereLight('#fff3e2', '#9a8268', 1.15);
+  const hemi = new THREE.HemisphereLight('#fff3e2', '#7a6550', 0.62);
   scene.add(hemi);
 
-  const key = new THREE.SpotLight('#ffe2b8', 5.2, 0, 0.42, 0.55, 0);
+  const key = new THREE.SpotLight('#ffe2b8', 7.5, 0, 0.5, 0.6, 0);
   key.position.set(-150, 135, 170);
   key.target.position.set(4, 12, -14);
   key.map = windowCookieTexture();
@@ -37,8 +37,8 @@ export function buildLighting(scene, { quality = 'high' } = {}) {
     hemi,
     fill,
     setReading(amount) {
-      key.intensity = 5.2 * (1 - 0.35 * amount);
-      hemi.intensity = 1.15 * (1 - 0.25 * amount);
+      key.intensity = 7.5 * (1 - 0.35 * amount);
+      hemi.intensity = 0.62 * (1 - 0.25 * amount);
     },
   };
 }
