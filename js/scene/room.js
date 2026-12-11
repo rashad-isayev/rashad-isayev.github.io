@@ -427,12 +427,21 @@ function mainShelf(designs, group, brass, y, z) {
     B(3.6, 25.8, 'leather', '#5a3a28'), B(2.6, 23.2, 'cloth', P.sage), B(1.8, 20.6, 'paperback', P.ochre, { accent: P.ink }),
     B(2.9, 24.0, 'set', P.forest, { n: 1 }), B(2.9, 24.0, 'set', P.forest, { n: 2 }), B(2.9, 24.0, 'set', P.forest, { n: 3 }),
     B(2.2, 22.4, 'cloth', P.tan),
-    { space: 2.2 },
-    { object: (x) => bookend(group, brass, x + 0.3, y, z, 1) },
   ];
-  for (const id of Object.keys(designs)) items.push({ slot: id, width: designs[id].dims.T + 0.18 });
+  // The four volumes stand in the run like any other books on the shelf:
+  // no gap, no bookends of their own. The run carries on after them and is
+  // held by a single bookend further along.
+  for (const id of Object.keys(designs)) items.push({ slot: id, width: designs[id].dims.T + 0.14 });
+  items.push(
+    B(2.5, 23.6, 'cloth', P.stone),
+    B(3.1, 24.4, 'cloth', P.olive),
+    B(2.0, 21.4, 'jacket', P.ivory, { accent: P.ink }),
+    B(2.7, 24.0, 'cloth', P.slate),
+    B(2.3, 22.6, 'cloth', P.sage),
+    B(1.7, 20.8, 'paperback', P.terracotta, { accent: P.sand }),
+  );
   items.push({ object: (x) => bookend(group, brass, x + 0.3, y, z, -1) });
-  items.push({ space: 7 });
+  items.push({ space: 5 });
   items.push({
     stack: [
       { T: 3.0, H: 27, D: 20, style: 'cloth', color: P.charcoal },
