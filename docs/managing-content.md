@@ -208,7 +208,9 @@ decision. There is no server, database or outside service.
 5. The **Memories moderation** workflow
    ([`memories-moderate.yml`](https://github.com/rashad-isayev/rashad-isayev.github.io/blob/main/.github/workflows/memories-moderate.yml))
    then labels the issue `memories-approved` or `memories-rejected`, thanks
-   the visitor, closes the issue and deletes the branch. A merge also
+   the visitor, closes the issue and deletes the branch. (If that ever
+   does not happen, run **Actions → Memories moderation → Run workflow**
+   with the pull request's number.) A merge also
    starts **Build and deploy**, and the mark is in the book a minute or two
    later.
 

@@ -308,7 +308,13 @@ async function publishMark(gh, issue, sub) {
 
 async function moderate() {
   const gh = new GitHub();
-  const pr = (await event()).pull_request;
+  let pr = (await event()).pull_request;
+  if (process.env.GITHUB_EVENT_NAME === 'workflow_dispatch') {
+    const n = Number(process.env.PR_NUMBER);
+    if (!Number.isInteger(n) || n < 1) throw new Error('PR_NUMBER must be a pull request number');
+    pr = (await gh.get(`/pulls/${n}`)).data;
+    if (pr.state !== 'closed') return console.log(`#${n} is still open: nothing to do until it is merged or closed`);
+  }
   if (!pr || pr.user?.login !== BOT || !isSignatureBranch(pr.head?.ref) || pr.head?.repo?.full_name !== gh.repo) {
     return console.log('not a Memories pull request');
   }
