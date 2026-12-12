@@ -1,0 +1,19 @@
+# Memories submission endpoint. See README.md in this folder for setup.
+name = "memories-endpoint"
+main = "src/index.js"
+compatibility_date = "2025-06-01"
+workers_dev = true
+
+[vars]
+# Only these pages may send marks (comma-separated, exact origins).
+ALLOWED_ORIGINS = "https://rashad-isayev.github.io"
+
+# At most 3 submissions per minute from one address.
+[[ratelimits]]
+name = "RATE_LIMITER"
+namespace_id = "1101"
+simple = { limit = 3, period = 60 }
+
+[observability]
+enabled = true
+head_sampling_rate = 1

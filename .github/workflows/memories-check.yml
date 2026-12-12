@@ -1,0 +1,39 @@
+# Checks a Memories pull request (one visitor's signature) before it can be
+# merged. The checking code comes from main, not from the pull request, and
+# the job has no secrets and read-only access.
+name: Memories check
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "content/memories/**"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trusted checker (main)
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: trusted
+          persist-credentials: false
+
+      - name: The pull request's files
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate the signature files
+        run: node trusted/tools/build/check-memories.js pr ${{ github.event.pull_request.base.sha }}
