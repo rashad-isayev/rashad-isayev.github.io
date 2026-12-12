@@ -24,16 +24,17 @@ function inkLines(item) {
 }
 
 export function buildAbout(about, context) {
-  context.onPaginated = (reader) => {
-    if (reader.book.id !== 'about') return;
-    for (const page of reader.pages) {
-      const ids = [...page.querySelectorAll('[data-ink-slot]')].map((s) => s.dataset.inkSlot);
-      attachInk(page, about.ink.filter((item) => ids.includes(item.id)));
-    }
-    writer.prepare(reader);
-  };
-  context.onPageShown = (reader) => {
-    if (reader.book.id === 'about') writer.shown(reader);
+  context.pageHooks.about = {
+    onPaginated(reader) {
+      for (const page of reader.pages) {
+        const ids = [...page.querySelectorAll('[data-ink-slot]')].map((s) => s.dataset.inkSlot);
+        attachInk(page, about.ink.filter((item) => ids.includes(item.id)));
+      }
+      writer.prepare(reader);
+    },
+    onPageShown(reader) {
+      writer.shown(reader);
+    },
   };
 
   const o = about.opening;

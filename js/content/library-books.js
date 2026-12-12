@@ -1,5 +1,5 @@
 /**
- * The library's other books: everything on the shelves except the four
+ * The library's other books: everything on the shelves except the five
  * portfolio volumes. They are not interactive.
  *
  * The shelves are filled from a seed (js/scene/room.js), so the same books
@@ -8,7 +8,7 @@
  *     "bay/row/n"
  *       bay  −2 … 2, left to right (0 is the centre bay)
  *       row  0 = on the counter, 1 = lowest open shelf … 4 = top shelf
- *            (row 2 of bay 0 is the shelf with the four volumes)
+ *            (row 2 of bay 0 is the shelf with the five volumes)
  *       n    position from the left on that shelf, counting from 0
  *
  * In the browser console, `__library.catalogue` lists every book with its

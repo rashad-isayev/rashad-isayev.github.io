@@ -12,7 +12,7 @@ import { seededRandom } from '../core/math.js';
  * The room: a wall of built-in walnut bookcases, floor to ceiling.
  *
  * It is wider and taller than the screen on purpose. The visitor stands at
- * the centre bay, at eye level with the shelf that holds the four portfolio
+ * the centre bay, at eye level with the shelf that holds the five portfolio
  * books, and as they look around (see camera-rig.js) the rest of the case
  * comes into view: more bays to either side, the upper shelves and cornice
  * above, the lower shelves and the base cupboards below. Nothing ends at the
@@ -379,7 +379,7 @@ function buildShell(group, allBays) {
 
 /**
  * Books and the few objects that share the shelves. The centre bay's main
- * shelf holds the four portfolio volumes in a run of other books; everything
+ * shelf holds the five portfolio volumes in a run of other books; everything
  * else is the owner's library, arranged the way real shelves end up after
  * years: runs of a set, a row of mixed cloth, a few jackets, paperbacks,
  * archive boxes, a stack lying flat, a book leaning into a gap, and the odd
@@ -492,7 +492,7 @@ function dress(book, rand) {
   return book;
 }
 
-/** The main shelf: a run of books with the four volumes in it, a stack and a stone. */
+/** The main shelf: a run of books with the five volumes in it, a stack and a stone. */
 function mainShelf(designs, group, brass, y, z) {
   const P = PALETTE;
   const items = [
@@ -503,7 +503,7 @@ function mainShelf(designs, group, brass, y, z) {
     B(2.9, 24.0, 'set', P.forest, { n: 1 }), B(2.9, 24.0, 'set', P.forest, { n: 2 }), B(2.9, 24.0, 'set', P.forest, { n: 3 }),
     B(2.2, 22.4, 'cloth', P.tan, { layout: 'plain' }),
   ];
-  // The four volumes stand in the run like any other books on the shelf:
+  // The five volumes stand in the run like any other books on the shelf:
   // no gap, no bookends of their own. The run carries on after them and is
   // held by a single bookend further along.
   for (const id of Object.keys(designs)) items.push({ slot: id, width: designs[id].dims.T + 0.14 });
@@ -512,8 +512,6 @@ function mainShelf(designs, group, brass, y, z) {
     B(3.1, 24.4, 'cloth', P.olive, { layout: 'label' }),
     B(2.0, 21.4, 'jacket', P.ivory, { accent: P.ink, layout: 'accent' }),
     B(2.7, 24.0, 'cloth', P.slate),
-    B(2.3, 22.6, 'cloth', P.sage, { layout: 'plain' }),
-    B(1.7, 20.8, 'paperback', P.terracotta, { accent: P.sand, layout: 'band' }),
   );
   items.push({ object: (x) => bookend(group, brass, x + 0.3, y, z, -1) });
   items.push({ space: 5 });

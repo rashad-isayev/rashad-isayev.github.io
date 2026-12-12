@@ -66,11 +66,12 @@ export default {
 
     // Page 4.
     { chapter: 'On this shelf', kicker: 'How to read this library', id: 'guide' },
-    `<p class="lead">This portfolio is a bookshelf. Four volumes of one series hold its parts, and you can take any of them down, read it, and put it back.</p>`,
+    `<p class="lead lead--guide">This portfolio is a bookshelf. Five volumes of one series hold its parts, and you can take any of them down, read it, and put it back.</p>`,
     `<p>You are holding <em>Home</em>, the introduction.</p>`,
     `<p>${bookLink('about', 'About')} tells my story through my background, experiences, and interests. Some things, however, are not visible at first glance.</p>`,
     `<p>${bookLink('projects', 'Projects')} brings together the things I've built, documenting the ideas, challenges, and lessons behind them.</p>`,
     `<p>${bookLink('blog', 'Blog')} is a space for my thoughts, observations, and ideas, bound into pages as I write them.</p>`,
+    `<p>${bookLink('memories', 'Memories')} is where visitors leave a mark.</p>`,
 
     // Page 5: a compact, typeset key to the controls (kept as one block so
     // the paginator never splits it across two pages).

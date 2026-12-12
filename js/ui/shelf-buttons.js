@@ -10,9 +10,10 @@ import * as THREE from 'three';
  */
 const LABELS = {
   home: { name: 'Home', hint: 'volume I, an introduction' },
-  about: { name: 'About', hint: 'volume II, an interactive, unfinished autobiography' },
-  projects: { name: 'Projects', hint: 'volume III, course projects' },
+  about: { name: 'About', hint: 'volume II, an autobiography' },
+  projects: { name: 'Projects', hint: 'volume III, course and independent projects' },
   blog: { name: 'Blog', hint: 'volume IV, articles' },
+  memories: { name: 'Memories', hint: 'volume V, a guestbook for visitors' },
 };
 
 export class ShelfButtons {

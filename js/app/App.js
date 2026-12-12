@@ -98,7 +98,7 @@ export class App {
     this.loop.add((dt) => this.controller.update(dt));
     this.loop.add((dt) => this.hooks.reader?.update?.(dt) ?? false);
 
-    const focusX = (slots.home.x + slots.blog.x) / 2;
+    const focusX = (slots.home.x + slots.memories.x) / 2;
     stage.onResize((size) => {
       this.rig.frame(size.aspect, focusX);
       this.controller.relayout();
@@ -169,6 +169,12 @@ export class App {
   }
 
   #onKey(e) {
+    // Escape in a text field (the Blog's search, a name in Memories) only
+    // leaves the field; it does not put the book away.
+    if (e.key === 'Escape' && e.target.closest?.('input, textarea, select')) {
+      e.target.blur();
+      return;
+    }
     if (e.key === 'Escape' && this.controller.state !== 'idle') {
       e.preventDefault();
       this.router.go('/');

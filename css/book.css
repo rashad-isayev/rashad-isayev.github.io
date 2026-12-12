@@ -401,13 +401,14 @@
 }
 
 /* --------------------------------------------------------------------------
-   The series: one paper and one typographic system for all four volumes.
+   The series: one paper and one typographic system for all five volumes.
    Each volume differs only in its accent, taken from its cloth.
    -------------------------------------------------------------------------- */
 .page--home { --vol: #2a374b; }
 .page--about { --vol: #2f4336; }
 .page--projects { --vol: #6a302c; }
 .page--blog { --vol: #6b5230; }
+.page--memories { --vol: #4a3a4c; }
 
 .chapter-head__title { color: var(--vol, var(--ink)); }
 .chapter-head::after { background: var(--vol, currentColor); opacity: 0.55; }
@@ -479,6 +480,7 @@
    each one on its own page (six pages in both layouts). */
 .spread.is-single .page--home.page--chapter-start .chapter-head { margin: 14px 0 18px; }
 .spread.is-single .page--home.page--chapter-start:has(.keys-page) .chapter-head { margin: 8px 0 14px; }
+.spread.is-single .page--home.page--chapter-start:has(.lead--guide) .chapter-head { margin: 8px 0 14px; }
 .spread.is-single .keys-page { font-size: 0.74em; }
 .spread.is-single .keys div { grid-template-columns: 8.6em 1fr; }
 .keys { margin: 0; }
@@ -525,3 +527,63 @@
 .next-entry__date { margin: 0; font-family: var(--mono); font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: #6b6b6b; border-bottom: 1px solid rgba(38,38,38,0.3); padding-bottom: 6px; }
 .next-entry__hand { margin: 18px 0 0; font-family: var(--hand); font-size: 30px; color: var(--ink-blue); }
 .reader-ui__btn[hidden] { display: none; }
+
+/* --------------------------------------------------------------------------
+   Contents in parts (Projects), running over several pages if need be
+   -------------------------------------------------------------------------- */
+.contents__part { margin: 26px 0 14px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
+.contents__part:first-child { margin-top: 0; }
+.contents__part-name { display: block; font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--vol, var(--ink)); }
+.contents__part-note { display: block; margin-top: 3px; font-size: 0.74em; font-style: italic; color: var(--ink-faint); }
+.page--contents .contents__title { margin-top: 48px; margin-bottom: 30px; }
+.page--contents .contents__item { margin-bottom: 13px; }
+nav[aria-label$="continued"] .contents__list { margin-top: 30px; }
+
+/* Projects: independent work from GitHub */
+.page__body .repo-facts { margin: 1.1em 0 0.9em; font-size: 0.8em; }
+.repo-facts div { display: grid; grid-template-columns: 9.8em 1fr; gap: 0 0.8em; align-items: baseline; padding: 3px 0; border-top: 1px solid var(--rule); }
+.repo-facts div:last-child { border-bottom: 1px solid var(--rule); }
+.repo-facts dt { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-faint); }
+.repo-facts dd { margin: 0; color: var(--ink-soft); line-height: 1.4; }
+.page__body p.repo-links { margin-top: 0.6em; text-indent: 0; font-size: 0.86em; font-style: italic; }
+.page__body .repo-figure img { max-height: 250px; object-fit: contain; background: rgba(42, 37, 32, 0.03); }
+
+/* Blog: the contents page and its search line */
+.blog-contents .contents__title { margin: 30px 0 22px; }
+.blog-search { margin: 0 0 26px; }
+.blog-search__label { display: block; margin-bottom: 2px; font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
+.blog-search__input {
+  width: 100%;
+  padding: 6px 0 5px;
+  font: italic 0.95em/1.4 var(--serif, inherit);
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(42, 37, 32, 0.35);
+  border-radius: 0;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.blog-search__input::placeholder { color: var(--ink-faint); opacity: 0.8; }
+.blog-search__input:focus { border-bottom-color: var(--vol, var(--ink)); box-shadow: 0 1px 0 0 var(--vol, var(--ink)); }
+.blog-search__input::-webkit-search-cancel-button { filter: grayscale(1) opacity(0.5); }
+.page__body p.blog-search__status { margin: 8px 0 0; min-height: 1.3em; font-size: 0.74em; font-style: italic; color: var(--ink-faint); text-indent: 0; }
+.blog-search__results { margin-top: 14px !important; }
+.blog-search__results mark { background: rgba(195, 154, 60, 0.28); color: inherit; padding: 0 1px; }
+.page__body p.back-to-contents { margin-top: 0.4em; text-align: center !important; text-indent: 0; font-size: 0.78em; font-style: italic; }
+.page__body figure.article-cover { margin-top: 0; }
+
+/* Blog: tables, mathematics and code */
+.page__body .table { margin: 0.9em 0; overflow-x: auto; }
+.page__body table { width: 100%; border-collapse: collapse; font-size: 0.8em; line-height: 1.4; font-variant-numeric: lining-nums tabular-nums; }
+.page__body th { font-weight: 500; text-align: left; border-bottom: 1px solid rgba(42, 37, 32, 0.4); padding: 4px 8px 4px 0; }
+.page__body td { border-bottom: 1px solid var(--rule); padding: 4px 8px 4px 0; vertical-align: top; }
+.page__body .math { font-style: italic; font-variant-numeric: lining-nums; letter-spacing: 0.01em; white-space: nowrap; }
+.page__body p.math-block { margin: 0.8em 0; text-align: center !important; text-indent: 0; }
+.page__body p.math-block .math { white-space: pre-wrap; }
+.page__body pre.code { overflow: hidden; }
+.page__body pre.code.split { margin-bottom: 0; }
+.page__body pre.code.continued { margin-top: 0; }
+.page__body ul.split, .page__body ol.split { margin-bottom: 0; }
+.page__body ul.continued, .page__body ol.continued { margin-top: 0; }

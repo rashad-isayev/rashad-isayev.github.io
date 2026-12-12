@@ -1,0 +1,137 @@
+/* ==========================================================================
+   Volume V, Memories: the guestbook
+   ========================================================================== */
+
+/* The opening: a few lines set on the facing page of the title. */
+.memories-intro { margin: auto 0; padding: 0 10px; text-align: center; }
+.page__body p.memories-intro__text { margin: 0 auto; max-width: 19em; font-style: italic; font-size: 1.04em; line-height: 1.6; color: var(--ink); text-align: center; }
+.page__body p.memories-intro__count { margin: 30px 0 0; font-size: 0.8em; color: var(--ink-faint); text-align: center; }
+.page__body p.memories-intro__link { margin: 40px 0 0; text-align: center; }
+.memories-intro__link a,
+.marks__more a { font-size: 12px; letter-spacing: 0.22em; text-transform: uppercase; text-decoration: none; color: var(--vol); border-bottom: 1px solid currentColor; padding-bottom: 2px; }
+
+/* A page of marks: a loose grid, no rules or boxes, as if signed in turn. */
+.page--marks .page__body { padding-top: 6px; }
+.marks { display: flex; flex-direction: column; height: 100%; }
+.marks__grid {
+  flex: 1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  grid-template-rows: repeat(var(--rows), 1fr);
+  gap: 6px 10px;
+}
+.marks__cell { position: relative; display: grid; place-items: center; min-width: 0; }
+.sig {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 5 / 2;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1d2233;
+  cursor: default;
+  transform: translate(var(--jx, 0), var(--jy, 0)) rotate(var(--jr, 0));
+  border-radius: 3px;
+}
+.sig__ink { display: block; width: 100%; height: 100%; overflow: visible; opacity: 0.92; mix-blend-mode: multiply; }
+.sig[data-inked='pending']::after { content: ''; position: absolute; inset: 30% 20%; border-bottom: 1px solid rgba(29, 34, 51, 0.1); }
+/* The name, written small beneath the mark when it is pointed at, focused
+   or tapped. */
+.sig__name {
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  z-index: 2;
+  transform: translate(-50%, 2px);
+  white-space: nowrap;
+  font-size: 11.5px;
+  font-style: italic;
+  line-height: 1.2;
+  color: var(--ink-soft);
+  background: var(--paper);
+  padding: 1px 5px 2px;
+  box-shadow: 0 0 0 1px var(--rule);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.sig:hover .sig__name,
+.sig:focus-visible .sig__name,
+.sig.is-named .sig__name { opacity: 1; }
+.sig:focus-visible { outline: 1.5px solid var(--vol); outline-offset: 3px; }
+.page__body p.marks__more { margin: 12px 0 0; text-align: center; }
+
+/* The signing spread ----------------------------------------------------- */
+.page--sign .chapter-head { margin: 34px 0 24px; }
+.page__body p.sign-form__lead { margin: 0 0 1.1em; text-indent: 0; }
+.sign-form__fields { display: grid; gap: 14px; margin: 0 0 1.2em; }
+.field { display: block; }
+.field__label { display: block; font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
+.field__input {
+  width: 100%;
+  padding: 5px 0 4px;
+  font: 1em/1.4 inherit;
+  font-family: inherit;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid rgba(42, 37, 32, 0.35);
+  border-radius: 0;
+  outline: none;
+}
+.field__input:focus { border-bottom-color: var(--vol); box-shadow: 0 1px 0 0 var(--vol); }
+.page__body p.sign-form__note { margin: 0 0 0.6em; text-indent: 0; font-size: 0.78em; line-height: 1.45; color: var(--ink-soft); }
+.consent { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: start; margin-top: 1em; font-size: 0.78em; line-height: 1.45; color: var(--ink); cursor: pointer; }
+.consent input { margin: 3px 0 0; accent-color: var(--vol); width: 14px; height: 14px; }
+
+.sign-sheet { display: flex; flex-direction: column; height: 100%; padding-top: 70px; }
+.sign-sheet__paper {
+  position: relative;
+  aspect-ratio: 5 / 2;
+  width: 100%;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.sign-sheet__pad {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='22'%3E%3Cpath d='M2 20 L5 13 L17 1 L21 5 L9 17 Z' fill='%23f4eee1' stroke='%231d2233' stroke-width='1.2'/%3E%3Cpath d='M2 20 L5 13 L9 17 Z' fill='%231d2233'/%3E%3C/svg%3E") 2 20, crosshair;
+}
+.sign-sheet__pad[hidden], .sign-sheet__preview[hidden] { display: none; }
+.sign-sheet__line { position: absolute; left: 8%; right: 8%; bottom: 22%; border-bottom: 1px dashed rgba(42, 37, 32, 0.18); pointer-events: none; }
+.sign-sheet__preview { position: absolute; inset: 0; color: #1d2233; }
+.sign-sheet__preview .sig__ink { width: 100%; height: 100%; }
+.page__body p.sign-sheet__who { position: absolute; left: 0; right: 0; bottom: -2.1em; margin: 0; text-align: center; font-size: 0.78em; font-style: italic; color: var(--ink-soft); }
+.sign-sheet__tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: 2.8em; }
+.sign-sheet__tools[hidden] { display: none; }
+.text-button {
+  padding: 4px 0;
+  font: inherit;
+  font-size: 12px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  cursor: pointer;
+}
+.text-button:hover, .text-button:focus-visible { color: var(--ink); border-bottom-color: currentColor; outline: none; }
+.text-button--strong { color: var(--vol); }
+.text-button:disabled { opacity: 0.4; cursor: default; border-bottom-color: transparent; }
+.sign-sheet__challenge { display: flex; justify-content: center; margin-top: 12px; }
+.page__body p.sign-sheet__status { margin: 18px auto 0; max-width: 22em; min-height: 3em; text-align: center; text-indent: 0; font-size: 0.82em; line-height: 1.5; font-style: italic; color: var(--ink-soft); }
+.sign-sheet[data-state='sent'] .sign-sheet__status { color: var(--vol); }
+
+/* Phones: the two halves of the signing spread are single pages. */
+.spread.is-single .sign-sheet { padding-top: 30px; }
+.spread.is-single .marks__grid { gap: 10px 14px; }
+.spread.is-single .sig__name { font-size: 14px; }
