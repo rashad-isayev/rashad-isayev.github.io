@@ -149,6 +149,10 @@ body.is-lamp-on .stage .page :is(button, a, [role="button"]) { cursor: pointer; 
   letter-spacing: 0;
   color: var(--brass);
 }
+/* On touch screens: a standing note by the resting lamp, in the same quiet
+   label style; it never takes a tap (the tap goes through to the lamp). */
+.lamp-hint--tap { padding: 4px 9px 4px 10px; letter-spacing: 0.16em; background: rgba(29, 23, 18, 0.72); box-shadow: 0 0 0 1px rgba(195, 160, 97, 0.28); transition: opacity 0.45s ease; }
+
 /* Keyboard access to the lamp: an invisible button kept over it. */
 .lamp-button {
   position: absolute;

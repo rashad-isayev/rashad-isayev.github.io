@@ -431,6 +431,13 @@
 /* Plates are printed straight onto the page, with a hairline keyline. */
 .page--projects .page__body figure { padding: 0; border: 0; background: none; }
 .page--projects .page__body figure img { box-shadow: 0 0 0 1px rgba(42, 37, 32, 0.18); }
+/* Photographs, in every volume, are prints on the page: a narrow white
+   border, a hairline edge and a soft shadow (--print-shadow). Technical
+   screenshots of repositories keep the plain keyline above. */
+.page__body figure.course-photo img,
+.page--blog .page__body figure img { box-shadow: var(--print-shadow); background: #ece6da; }
+.page__body figure.course-photo figcaption,
+.page--blog .page__body figure figcaption { margin-top: calc(var(--caption-gap) + 7px); }
 
 .page--projects .page__body figcaption::before { content: "Plate · "; font-variant: small-caps; letter-spacing: 0.08em; color: var(--ink-faint); }
 
@@ -620,6 +627,6 @@ nav[aria-label$="continued"] .contents__list { margin-top: 30px; }
 
 /* Projects: course-project photographs. Every plate is set at one height and
    shown whole, centred, with the book's keyline and caption. */
-.page__body figure.course-photo { margin: 1.1em 0 0.5em; }
-.page__body figure.course-photo img { width: auto; height: 212px; max-width: 100%; max-height: none; margin: 0 auto; object-fit: contain; }
+.page__body figure.course-photo { margin: 1.25em 0 0.6em; }
+.page__body figure.course-photo img { width: auto; height: 206px; max-width: calc(100% - 16px); max-height: none; margin: 0 auto; object-fit: contain; }
 .gh-mark.yt-mark { width: 1.15em; }

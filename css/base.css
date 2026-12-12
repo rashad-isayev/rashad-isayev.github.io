@@ -233,18 +233,27 @@ a { color: inherit; }
   .site-footer { font-size: 10px; }
 }
 
-@media (max-width: 520px) {
-  .site-nav { padding: 0 10px; gap: 6px; }
-  .site-nav__links ul { gap: 10px; }
-  .site-nav__links a { font-size: 10.5px; letter-spacing: 0.06em; }
-  .icon-button { width: 32px; height: 32px; }
-  /* On a phone the name gives way to the books; it is on Home's title page. */
+/* Phones: the name gives way to the books (it is on Home's title page), and
+   the links share the whole width evenly, each with a full-height tap area.
+   The source link stays on Home's "Elsewhere" page and in the plain version. */
+@media (max-width: 600px) {
+  .site-nav { padding: 0 6px 14px 8px; gap: 2px; }
   .site-nav__mark { display: none; }
+  .site-nav__links { flex: 1; min-width: 0; margin-left: 0; }
+  .site-nav__links ul { justify-content: space-between; gap: 0; }
+  .site-nav__links li { flex: 0 1 auto; }
+  .site-nav__links a { display: block; padding: 14px 4px 12px; font-size: 10.5px; letter-spacing: 0.08em; }
+  .site-nav__links a::after { left: 4px; right: 4px; bottom: 8px; }
+  .site-nav__tools { gap: 0; }
+  #repo-link { display: none; }
+  .icon-button { width: 40px; height: 40px; }
 }
 
-@media (max-width: 380px) {
-  .site-nav__links ul { gap: 8px; }
-  .site-nav__links a { letter-spacing: 0.03em; }
+@media (max-width: 360px) {
+  .site-nav { padding-left: 4px; padding-right: 2px; gap: 4px; }
+  .site-nav__links a { padding-left: 2px; padding-right: 2px; font-size: 9.6px; letter-spacing: 0.03em; }
+  .site-nav__links a::after { left: 2px; right: 2px; }
+  .icon-button { width: 34px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

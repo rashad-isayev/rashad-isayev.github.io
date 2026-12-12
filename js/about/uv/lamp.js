@@ -233,6 +233,15 @@ export class UvLamp {
     this.hint.className = 'lamp-hint';
     this.hint.setAttribute('aria-hidden', 'true');
     stageEl.appendChild(this.hint);
+    // Touch screens have no hover, so while the lamp lies in its loop a
+    // standing note says what a tap does (the button carries the same words
+    // for screen readers).
+    this.touch = matchMedia('(hover: none), (pointer: coarse)');
+    this.tapHint = document.createElement('p');
+    this.tapHint.className = 'lamp-hint lamp-hint--tap';
+    this.tapHint.setAttribute('aria-hidden', 'true');
+    this.tapHint.textContent = 'Tap to equip';
+    stageEl.appendChild(this.tapHint);
     // For keyboards and screen readers: a real button over the lamp.
     this.button = document.createElement('button');
     this.button.type = 'button';
@@ -307,6 +316,7 @@ export class UvLamp {
     this.button.hidden = true;
     this.controls.hidden = true;
     this.hint.classList.remove('is-shown');
+    this.tapHint.classList.remove('is-shown');
     this.#unbindInput();
     this.#watchFocus(false);
     this.queuedPick = undefined;
@@ -910,6 +920,20 @@ export class UvLamp {
     const y1 = Math.min(s.height, Math.max(...ys));
     Object.assign(this.button.style, { transform: `translate(${x0}px, ${y0}px)`, width: `${Math.max(0, x1 - x0)}px`, height: `${Math.max(0, y1 - y0)}px` });
     this.hint.style.transform = `translate(${Math.round(x0 - 12)}px, ${Math.round(y0 + 0.3 * (y1 - y0))}px) translate(-100%, -50%)`;
+    this.screenBox = { x0, y0, x1, y1 };
+
+    // The tap note: only on touch screens, only while the lamp rests. It sits
+    // just above the lamp lying at the foot of the book, or below one standing
+    // beside it, kept inside the screen and off the pages.
+    const showTap = this.touch.matches && this.state === 'resting' && x1 > x0;
+    this.tapHint.classList.toggle('is-shown', showTap);
+    if (showTap) {
+      const lying = x1 - x0 > y1 - y0;
+      const w = this.tapHint.offsetWidth || 100;
+      const cx = Math.min(s.width - w / 2 - 8, Math.max(w / 2 + 8, (x0 + x1) / 2));
+      const y = lying ? y0 + 0.08 * (y1 - y0) : Math.min(s.height - 30, y1 + 6);
+      this.tapHint.style.transform = `translate(${Math.round(cx)}px, ${Math.round(y)}px) translate(-50%, ${lying ? '-100%' : '0'})`;
+    }
   }
 
   /* ================================================================ input */
@@ -942,7 +966,7 @@ export class UvLamp {
       'pointerdown',
       (e) => {
         if (!stageEl.contains(e.target) || e.target.closest?.('.reader-ui')) return;
-        const hit = this.#pick(e.clientX, e.clientY);
+        const hit = this.#pick(e.clientX, e.clientY, e.pointerType);
         if (hit) {
           e.stopPropagation();
           return;
@@ -964,8 +988,8 @@ export class UvLamp {
           touchAim = null;
           setTimeout(() => (this.context.gestureLock = false), 0);
         }
-        if (e.button !== 0 || !stageEl.contains(e.target)) return;
-        const hit = this.#pick(e.clientX, e.clientY);
+        if (e.button !== 0 || !stageEl.contains(e.target) || e.target.closest?.('.reader-ui')) return;
+        const hit = this.#pick(e.clientX, e.clientY, e.pointerType);
         if (!hit) return;
         e.stopPropagation(); // not a click on the background (which would close the book)
         swallowClick = true;
@@ -1014,9 +1038,19 @@ export class UvLamp {
     this.#setHover(null);
   }
 
-  /** 'lamp' if the pointer is on the resting lamp, otherwise null. */
-  #pick(clientX, clientY) {
+  /** 'lamp' if the pointer is on the resting lamp, otherwise null. A finger
+   *  is less precise than a cursor, so for touch the whole area the lamp
+   *  takes on screen counts, with a margin. */
+  #pick(clientX, clientY, pointerType = 'mouse') {
     if (this.state !== 'resting') return null;
+    if (pointerType !== 'mouse' && this.screenBox) {
+      const r = this.stage.renderer.domElement.parentElement.getBoundingClientRect();
+      const { x0, y0, x1, y1 } = this.screenBox;
+      const pad = 16;
+      const x = clientX - r.left;
+      const y = clientY - r.top;
+      if (x1 > x0 && x >= x0 - pad && x <= x1 + pad && y >= y0 - pad && y <= y1 + pad) return 'lamp';
+    }
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
