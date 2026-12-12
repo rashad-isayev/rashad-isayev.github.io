@@ -617,3 +617,9 @@ nav[aria-label$="continued"] .contents__list { margin-top: 30px; }
 .page--projects .contents__dots { transform: translateY(-4px); }
 .gh-mark { display: inline-block; width: 0.95em; height: 0.95em; margin: 0 0.28em 0 0.06em; vertical-align: -0.12em; opacity: 0.85; }
 .repo-links__source:hover .gh-mark { opacity: 1; }
+
+/* Projects: course-project photographs. Every plate is set at one height and
+   shown whole, centred, with the book's keyline and caption. */
+.page__body figure.course-photo { margin: 1.1em 0 0.5em; }
+.page__body figure.course-photo img { width: auto; height: 212px; max-width: 100%; max-height: none; margin: 0 auto; object-fit: contain; }
+.gh-mark.yt-mark { width: 1.15em; }

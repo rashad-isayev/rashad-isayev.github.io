@@ -17,7 +17,12 @@ To preview locally: `npm run build`, then `python3 tools/serve.py 8765`.
 ### Course projects
 
 The three SITE 1101 projects are written by hand in `js/content/projects.js`
-(`COURSE`). They never depend on GitHub, so they are always shown.
+(`courseProjects`). They never depend on GitHub, so they are always shown.
+Each is one entry: `title`, `kicker`, `text` (a list of paragraphs, the first
+set as the lead), `video` (a YouTube link, opened in a new tab beside a small
+YouTube mark) and two `photos` (`src` is a WebP file in
+`assets/images/projects/` without the extension, plus its `width`, `height`,
+`alt` and `caption`). Photographs are shown whole at one height, never cropped.
 
 ### Independent projects (automatic)
 

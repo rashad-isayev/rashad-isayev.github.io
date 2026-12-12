@@ -1,4 +1,4 @@
-import { todo, photo, SITE } from './blocks.js';
+import { SITE } from './blocks.js';
 import { DATA } from './store.js';
 import { escapeHtml as esc } from './markdown.js';
 import { contentsEntry } from '../book/paginate.js';
@@ -17,17 +17,21 @@ import { contentsEntry } from '../book/paginate.js';
 const COURSE = 'Course Projects';
 const INDEPENDENT = 'Independent Projects';
 
-const project = ({ n, id, title, kicker, prompts, figures }) => [
+// YouTube's play-button mark, drawn in one colour like the GitHub mark.
+const YOUTUBE_MARK =
+  '<svg class="gh-mark yt-mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" fill-rule="evenodd" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.3 3.6-6.3 3.6Z"/></svg>';
+
+/** A photograph from a course project: shown whole (never cropped), at one
+ *  height for every plate, with the book's caption. */
+const plate = ({ src, width, height, alt, caption }) =>
+  `<figure class="course-photo"><img src="assets/images/projects/${src}.webp" width="${width}" height="${height}" alt="${esc(alt)}" loading="lazy" decoding="async"><figcaption>${esc(caption)}</figcaption></figure>`;
+
+/** One course project: its text, the video link, then its two photographs. */
+const project = ({ n, id, title, kicker, text, video, photos }) => [
   { chapter: title, kicker: `Course project ${String(n).padStart(2, '0')} · ${kicker}`, id, part: COURSE },
-  `<p class="lead">${todo(prompts.summary)}</p>`,
-  `<h3>The brief</h3>`,
-  `<p>${todo(prompts.brief)}</p>`,
-  figures[0],
-  `<h3>What I did</h3>`,
-  `<p>${todo(prompts.did)}</p>`,
-  figures[1],
-  `<h3>What I learned</h3>`,
-  `<p>${todo(prompts.learned)}</p>`,
+  ...text.map((t, i) => `<p${i === 0 ? ' class="lead"' : ''}>${esc(t)}</p>`),
+  `<p class="repo-links keep"><a href="${esc(video)}" target="_blank" rel="noopener noreferrer" class="repo-links__source">${YOUTUBE_MARK}Watch project video</a></p>`,
+  ...photos.map(plate),
 ];
 
 const courseProjects = [
@@ -36,31 +40,29 @@ const courseProjects = [
     id: 'logic-gates',
     title: 'Logic Gates',
     kicker: 'Digital logic',
-    prompts: {
-      summary: 'One or two sentences: what Project 1 was and what you made',
-      brief: 'The task as it was given: what you had to build or show with logic gates',
-      did: 'Your approach and the result: circuits, tools, the steps you took',
-      learned: 'What you understood better afterwards; anything that surprised you',
-    },
-    figures: [
-      photo({ alt: 'Project 1: circuit or diagram', caption: todo('Caption for the first image'), ratio: '4 / 3' }),
-      photo({ alt: 'Project 1: result or screenshot', caption: todo('Caption for the second image'), ratio: '16 / 10' }),
+    text: [
+      'For our first project, we built logic gates using physical electronic components on a breadboard. It was interesting to see how the Boolean operations we had studied in class could actually be implemented using wires and transistors.',
+      'Working with physical circuits was quite different from writing code. Even a small mistake in the wiring could affect the entire circuit.',
+    ],
+    video: 'https://youtu.be/x-3-xO95mcQ',
+    photos: [
+      { src: 'logic-gates-breadboard', width: 1000, height: 870, alt: 'Rashad leaning over a breadboard, pressing a jumper wire into place beside its power module', caption: 'Working on our logic gate circuit.' },
+      { src: 'logic-gates-assembling', width: 1000, height: 637, alt: 'Two hands fitting orange and yellow jumper wires into a breadboard, with a transistor lying on the table in front', caption: 'Connecting the electronic components.' },
     ],
   }),
   ...project({
     n: 2,
-    id: 'hour-of-code',
-    title: 'Hour of Code',
-    kicker: 'Programming',
-    prompts: {
-      summary: 'One or two sentences: what Project 2 (Hour of Code / Hour of AI) was and what you made',
-      brief: 'The activity you completed and what it asked of you',
-      did: 'What you built or solved, and how',
-      learned: 'What you learned from it',
-    },
-    figures: [
-      photo({ alt: 'Project 2: screenshot of the activity', caption: todo('Caption'), ratio: '16 / 10' }),
-      photo({ alt: 'Project 2: certificate or result', caption: todo('Caption'), ratio: '4 / 3' }),
+    id: 'hour-of-ai',
+    title: 'Hour of AI',
+    kicker: 'Teaching programming',
+    text: [
+      'For our second project, we visited a school and introduced students to programming through interactive activities.',
+      'I explained some of the basic concepts on the blackboard and demonstrated coding exercises on my laptop. It was a different experience for me because, instead of learning programming myself, I had to explain it to someone who was just getting started.',
+    ],
+    video: 'https://youtu.be/xl1BdaiO93A',
+    photos: [
+      { src: 'hour-of-ai-blackboard', width: 1000, height: 610, alt: 'Rashad writing on a green blackboard covered in chalk diagrams, with students gathered close around him', caption: 'Explaining programming concepts on the blackboard.' },
+      { src: 'hour-of-ai-laptop', width: 1000, height: 636, alt: 'Rashad in a classroom holding an open laptop that shows a block-based coding game', caption: 'Demonstrating a coding exercise to the students.' },
     ],
   }),
   ...project({
@@ -68,15 +70,14 @@ const courseProjects = [
     id: 'robotics',
     title: 'Robotics',
     kicker: 'Hardware & control',
-    prompts: {
-      summary: 'One or two sentences: what Project 3 was and what your robot did',
-      brief: 'The challenge, the kit or platform, and any team you worked with',
-      did: 'How you built and programmed it; what went wrong and how you fixed it',
-      learned: 'What you learned about hardware, programming or teamwork',
-    },
-    figures: [
-      photo({ alt: 'Project 3: the robot', caption: todo('Caption'), ratio: '4 / 3' }),
-      photo({ alt: 'Project 3: the robot in action or its code', caption: todo('Caption'), ratio: '4 / 3' }),
+    text: [
+      'For our third project, we worked with a LEGO Mindstorms EV3 robot and programmed it to navigate a track marked on the floor.',
+      'Unlike most of my previous programming experience, this project involved controlling something physical. We had to test how the robot responded to our code and make adjustments based on its actual movements.',
+    ],
+    video: 'https://youtu.be/OxZcXes4e-g',
+    photos: [
+      { src: 'robotics-track', width: 1000, height: 586, alt: 'A LEGO Mindstorms EV3 robot at the corner of a rectangular track of black tape on a tiled floor', caption: 'Testing our robot on the track.' },
+      { src: 'robotics-code', width: 746, height: 552, alt: 'Rashad pressing a button on the EV3 robot, holding a phone, next to the black tape line', caption: "Working on the robot's code." },
     ],
   }),
 ];
