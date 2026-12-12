@@ -4,15 +4,15 @@ import { escapeHtml as esc } from './markdown.js';
 import { signatureSvg } from '../memories/ink.js';
 import { SignaturePad } from '../memories/pad.js';
 import { cleanName, cleanStrokes } from '../memories/schema.js';
-import { available, submitMark, loadTurnstile } from '../memories/submit.js';
-import { MEMORIES } from '../memories/config.js';
+import { prepareSubmission, copyText } from '../memories/submit.js';
 
 /**
  * MEMORIES — Volume V, a guestbook.
  *
- * Visitors leave a drawn mark and a name. Each one is sent as a pull
- * request; once Rashad merges it, the next deployment binds it into this
- * book, in the order marks were approved. Unapproved marks never appear.
+ * Visitors leave a drawn mark and a name. They send it as a GitHub issue,
+ * which a GitHub Action turns into a pull request; once Rashad merges it,
+ * the next deployment binds it into this book, in the order marks were
+ * approved. Unapproved marks never appear.
  *
  * Signature pages hold 3 × 6 marks on a two-page spread and 2 × 5 on a
  * phone. The order never changes with the layout, only where the page
@@ -112,14 +112,14 @@ async function fill(page) {
 const MESSAGES = {
   ready: 'Draw your mark on the sheet above.',
   drawing: '',
-  preview: 'This is how your mark will appear in the book.',
-  submitting: 'Sending your mark…',
-  sent: 'Your mark has been submitted. It will find its place in this volume once approved.',
-  duplicate: 'This mark has already been submitted, and is waiting for approval.',
-  invalid: 'This mark could not be accepted. Please check your name and try drawing it again.',
-  busy: 'Several marks have just been sent from here. Please try again a little later.',
-  failed: 'Your mark could not be sent just now. Nothing was lost: please try again in a moment.',
-  unavailable: 'The guestbook is not taking new marks just yet. You can still draw and preview yours.',
+  preview:
+    'This is how your mark will appear in the book. Submitting opens GitHub in a new tab, where you send it with a GitHub account.',
+  handoff: 'Complete your submission on GitHub. Your mark will appear in this volume once approved.',
+  long: 'Your mark is too detailed to travel in a link, so it will be copied instead, ready to paste on GitHub.',
+  copied:
+    'Your mark has been copied. On GitHub, replace the text in the description box with it, then submit the issue. Your mark will appear in this volume once approved.',
+  'copy-failed':
+    'Your mark could not be copied automatically. Select all of the text below, copy it, and paste it over the text in the description box on GitHub.',
   name: 'Please write a first name and a surname, in letters only.',
   consent: 'Please tick the box to agree that your name and mark may be shown publicly.',
   empty: 'The sheet is still blank. Draw a mark first.',
@@ -138,11 +138,10 @@ function signForm(state) {
       <label class="field"><span class="field__label">Surname</span>
         <input class="field__input" name="last" autocomplete="family-name" maxlength="40" spellcheck="false" required></label>
     </div>
-    <p class="sign-form__note">Any name you are happy to show is fine. Nothing else is asked for: no e-mail, no account.</p>
-    <p class="sign-form__note">Please draw a decorative mark, not the signature you use for a bank or on legal papers.</p>
+    <p class="sign-form__note">Any name you are happy to show will do. Marks are sent through GitHub, so you will need a GitHub account; nothing else is asked for. Please draw a decorative mark, not the signature you use at a bank or on legal papers.</p>
     <label class="consent">
       <input type="checkbox" name="consent">
-      <span>I agree that my name and mark will be public: on GitHub as soon as I send them (even if they are never approved), and in this book once approved.</span>
+      <span>I agree that my name and mark will be public: on GitHub as soon as I send them, where they stay even if declined or later removed, and in this book once approved.</span>
     </label>`;
   const first = el.querySelector('[name=first]');
   const last = el.querySelector('[name=last]');
@@ -160,7 +159,7 @@ function signForm(state) {
 function signSheet(state, context) {
   const el = document.createElement('div');
   el.className = 'sign-sheet';
-  el.dataset.state = available() ? 'ready' : 'unavailable';
+  el.dataset.state = 'ready';
   el.innerHTML = `
     <div class="sign-sheet__paper">
       <canvas class="sign-sheet__pad" aria-label="Drawing sheet for your mark. Draw with a mouse, finger or stylus."></canvas>
@@ -172,32 +171,44 @@ function signSheet(state, context) {
       <button type="button" class="text-button" data-do="clear">Clear</button>
       <button type="button" class="text-button text-button--strong" data-do="preview">Preview</button>
     </div>
-    <div class="sign-sheet__tools" data-show="preview" hidden>
+    <div class="sign-sheet__tools" data-show="send" hidden>
       <button type="button" class="text-button" data-do="back">Keep drawing</button>
-      <button type="button" class="text-button text-button--strong" data-do="send">Submit for approval</button>
+      <a class="text-button text-button--strong" data-do="open" target="_blank" rel="noopener">Submit for approval</a>
+      <button type="button" class="text-button text-button--strong" data-do="copy">Submit for approval</button>
     </div>
-    <div class="sign-sheet__challenge"></div>
-    <p class="sign-sheet__status" role="status" aria-live="polite"></p>`;
+    <p class="sign-sheet__status" role="status" aria-live="polite"></p>
+    <textarea class="sign-sheet__copy" readonly hidden aria-label="Your submission, to copy and paste on GitHub"></textarea>`;
   const canvas = el.querySelector('canvas');
   const preview = el.querySelector('.sign-sheet__preview');
   const status = el.querySelector('.sign-sheet__status');
   const toolsDraw = el.querySelector('[data-show=draw]');
-  const toolsPreview = el.querySelector('[data-show=preview]');
-  const challenge = el.querySelector('.sign-sheet__challenge');
+  const toolsSend = el.querySelector('[data-show=send]');
+  const open = toolsSend.querySelector('[data-do=open]');
+  const copy = toolsSend.querySelector('[data-do=copy]');
+  const area = el.querySelector('.sign-sheet__copy');
   const pad = new SignaturePad(canvas, { context });
-  let token = null;
-  let widget = null;
+  let prepared = null;
 
   const say = (key) => (status.textContent = MESSAGES[key] ?? '');
+  // ready: drawing · preview: the finished mark, ready to send · handoff:
+  // GitHub was opened with the mark filled in · copied / copy-failed: the
+  // mark was too long for a link and travels by copy and paste.
   const setState = (s) => {
     el.dataset.state = s;
-    const previewing = ['preview', 'submitting', 'sent', 'duplicate', 'invalid', 'busy', 'failed'].includes(s);
-    canvas.hidden = previewing;
-    preview.hidden = !previewing;
-    toolsDraw.hidden = previewing;
-    toolsPreview.hidden = !previewing || s === 'sent' || s === 'duplicate';
-    toolsPreview.querySelector('[data-do=send]').disabled = s === 'submitting' || !available();
-    pad.disabled = previewing;
+    const drawing = s === 'ready';
+    canvas.hidden = !drawing;
+    preview.hidden = drawing;
+    toolsDraw.hidden = !drawing;
+    toolsSend.hidden = drawing;
+    pad.disabled = !drawing;
+    const handedOff = s === 'handoff' || s === 'copied' || s === 'copy-failed';
+    const viaLink = Boolean(prepared?.url);
+    open.hidden = !(viaLink || handedOff);
+    copy.hidden = viaLink || handedOff;
+    if (prepared) open.href = viaLink ? prepared.url : prepared.blankUrl;
+    open.textContent = handedOff ? 'Open GitHub again' : 'Submit for approval';
+    if (handedOff && !viaLink) open.textContent = 'Open GitHub';
+    area.hidden = s !== 'copy-failed';
   };
   const check = () => {
     const first = cleanName(state.form?.first.value ?? '');
@@ -208,11 +219,18 @@ function signSheet(state, context) {
     if (s.error) return { error: 'empty' };
     return { first, last, strokes: s.strokes };
   };
+  const toPreview = (c) => {
+    prepared = prepareSubmission(c);
+    preview.replaceChildren(signatureSvg(c.strokes));
+    preview.insertAdjacentHTML('beforeend', `<p class="sign-sheet__who">${esc(`${c.first} ${c.last}`)}</p>`);
+    setState('preview');
+    say(prepared.url ? 'preview' : 'long');
+  };
 
   pad.addEventListener('start', () => say('drawing'));
-  pad.addEventListener('change', () => {
-    if (el.dataset.state === 'ready' || el.dataset.state === 'unavailable') say(pad.empty ? (available() ? 'ready' : 'unavailable') : 'drawing');
-  });
+  pad.addEventListener('change', () => el.dataset.state === 'ready' && say(pad.empty ? 'ready' : 'drawing'));
+  area.addEventListener('keydown', (e) => e.key !== 'Escape' && e.stopPropagation());
+  area.addEventListener('focus', () => area.select());
   el.addEventListener('click', async (e) => {
     const action = e.target.closest('[data-do]')?.dataset.do;
     if (!action) return;
@@ -222,49 +240,60 @@ function signSheet(state, context) {
     if (action === 'preview') {
       const c = check();
       if (c.error) return say(c.error);
-      preview.replaceChildren(signatureSvg(c.strokes));
-      preview.insertAdjacentHTML('beforeend', `<p class="sign-sheet__who">${esc(`${c.first} ${c.last}`)}</p>`);
-      setState('preview');
-      say(available() ? 'preview' : 'unavailable');
-      const ts = available() ? await loadTurnstile() : null;
-      if (ts && !widget) {
-        widget = ts.render(challenge, {
-          sitekey: MEMORIES.TURNSTILE_SITE_KEY,
-          appearance: 'interaction-only',
-          callback: (t) => (token = t),
-          'expired-callback': () => (token = null),
-        });
-      }
+      toPreview(c);
     }
     if (action === 'back') {
-      setState(available() ? 'ready' : 'unavailable');
+      setState('ready');
       say(pad.empty ? 'ready' : 'drawing');
     }
-    if (action === 'send') {
+    if (action === 'open') {
+      // The link itself opens GitHub in a new tab; the page only notes it.
+      // After a copy, it is the plain "new issue" page and needs nothing.
+      if (el.dataset.state === 'copied' || el.dataset.state === 'copy-failed') return;
+      const c = check();
+      if (c.error) {
+        e.preventDefault();
+        setState('ready');
+        return say(c.error);
+      }
+      // Built again from the form as it is now, in case the name changed.
+      prepared = prepareSubmission(c);
+      if (!prepared.url) {
+        e.preventDefault();
+        setState('preview');
+        return say('long');
+      }
+      open.href = prepared.url;
+      setState('handoff');
+      say('handoff');
+      context.announce?.(MESSAGES.handoff);
+    }
+    if (action === 'copy') {
       const c = check();
       if (c.error) {
         setState('ready');
         return say(c.error);
       }
-      if (MEMORIES.TURNSTILE_SITE_KEY && !token) return say('preview');
-      setState('submitting');
-      say('submitting');
-      const result = await submitMark({ ...c, token });
-      setState(result.state === 'unavailable' ? 'preview' : result.state);
-      say(result.state);
-      if (widget != null && window.turnstile) {
-        window.turnstile.reset(widget);
-        token = null;
+      prepared = prepareSubmission(c);
+      area.value = prepared.body;
+      if (await copyText(prepared.body)) {
+        setState('copied');
+        say('copied');
+        const tab = window.open(prepared.blankUrl, '_blank');
+        if (tab) tab.opener = null;
+      } else {
+        setState('copy-failed');
+        say('copy-failed');
+        area.focus();
       }
-      if (result.state === 'sent') state.form && (state.form.consent.checked = false);
-      context.announce?.(MESSAGES[result.state]);
+      context.announce?.(status.textContent);
     }
   });
   state.update = () => {
-    if (el.dataset.state === 'ready' || el.dataset.state === 'unavailable') say(pad.empty ? (available() ? 'ready' : 'unavailable') : 'drawing');
+    if (el.dataset.state === 'ready') say(pad.empty ? 'ready' : 'drawing');
   };
   state.pad = pad;
-  say(available() ? 'ready' : 'unavailable');
+  say('ready');
   return el;
 }
 

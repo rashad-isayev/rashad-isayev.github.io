@@ -1,49 +1,31 @@
 import { MEMORIES } from './config.js';
+import { issueBody, issueTitle } from './issue.js';
 
 /**
- * Sends a finished mark to the submission endpoint, and says plainly what
- * happened. Success is only reported once the endpoint confirms that the
- * pull request exists.
+ * Prepares a finished mark for GitHub. The site sends nothing itself: it
+ * opens GitHub's "new issue" page with the submission filled in, and the
+ * visitor submits it there with their own account. If the mark is too
+ * detailed for a link, the visitor copies the submission and pastes it into
+ * the same page instead.
  */
-// https only, except a local endpoint while developing (wrangler dev).
-export const available = () => /^(https:\/\/|http:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/)/.test(MEMORIES.ENDPOINT);
+const NEW_ISSUE = `https://github.com/${MEMORIES.REPO}/issues/new`;
 
-export async function submitMark({ first, last, strokes, token }) {
-  if (!available()) return { state: 'unavailable' };
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 20000);
-  try {
-    const res = await fetch(MEMORIES.ENDPOINT, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ schema: 1, first, last, strokes, consent: true, ...(token ? { token } : {}) }),
-      signal: ctrl.signal,
-      credentials: 'omit',
-    });
-    const body = await res.json().catch(() => ({}));
-    if (res.status === 201 && body.ok) return { state: 'sent' };
-    if (res.status === 409) return { state: 'duplicate' };
-    if (res.status === 429) return { state: 'busy' };
-    if (res.status === 400 || res.status === 403 || res.status === 413 || res.status === 422) return { state: 'invalid', reason: body.error };
-    return { state: 'failed' };
-  } catch {
-    return { state: 'failed' };
-  } finally {
-    clearTimeout(timer);
-  }
+export function prepareSubmission({ first, last, strokes }) {
+  const title = issueTitle(first, last);
+  const body = issueBody({ first, last, strokes });
+  const q = (params) => `${NEW_ISSUE}?${new URLSearchParams(params).toString().replace(/\+/g, '%20')}`;
+  const url = q({ template: MEMORIES.TEMPLATE, title, body });
+  // A signed-out visitor goes through github.com/login?return_to=<the link>.
+  const fits = url.length <= MEMORIES.MAX_URL && encodeURIComponent(url).length + 40 <= MEMORIES.MAX_URL;
+  return { title, body, url: fits ? url : null, blankUrl: q({ template: MEMORIES.TEMPLATE, title }) };
 }
 
-/** Cloudflare Turnstile, loaded only when someone is about to send a mark. */
-let turnstile = null;
-export function loadTurnstile() {
-  if (!MEMORIES.TURNSTILE_SITE_KEY) return Promise.resolve(null);
-  turnstile ??= new Promise((resolve) => {
-    const s = document.createElement('script');
-    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    s.async = true;
-    s.onload = () => resolve(window.turnstile ?? null);
-    s.onerror = () => resolve(null);
-    document.head.appendChild(s);
-  });
-  return turnstile;
+/** Copies text; resolves to whether it worked. */
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
 }

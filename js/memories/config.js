@@ -1,14 +1,13 @@
 /**
- * Where Memories sends a new signature: the small serverless endpoint in
- * services/memories-endpoint (a Cloudflare Worker), which opens a pull
- * request for the owner to approve. Both values are public by design; the
- * endpoint's secrets live only in Cloudflare.
- *
- * While ENDPOINT is empty the book says, quietly, that it is not taking
- * new marks yet: visitors can still draw and preview, but nothing is sent.
+ * Where a Memories submission goes: an issue in this site's own repository.
+ * A GitHub Action reads the issue, checks it, and opens a pull request that
+ * Rashad approves or closes. Nothing here is secret.
  */
 export const MEMORIES = {
-  ENDPOINT: '',
-  // Cloudflare Turnstile site key (public). Empty: no challenge is shown.
-  TURNSTILE_SITE_KEY: '',
+  REPO: 'rashad-isayev/rashad-isayev.github.io',
+  TEMPLATE: 'memories-submission.md',
+  // Longest prefilled link to offer. GitHub refuses links from about 7,000
+  // characters, and a signed-out visitor is first sent to the sign-in page
+  // carrying the whole link again, escaped; both are kept under this.
+  MAX_URL: 6000,
 };
