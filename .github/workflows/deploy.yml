@@ -1,0 +1,92 @@
+# Builds the site's data and publishes it to GitHub Pages.
+#
+# - On every push to main: new or edited articles, merged signatures, code.
+# - About once an hour: re-reads the GitHub repositories for Projects, and
+#   publishes only if the catalogue actually changed.
+# - By hand: Actions → "Build and deploy" → Run workflow.
+#
+# It only ever runs on main's own code (never on pull requests), and it
+# needs no secret beyond the automatic, read-only GITHUB_TOKEN.
+name: Build and deploy
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.decide.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # signature order comes from main's history
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Generate projects, articles and signatures
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # If GitHub cannot be read, keep the catalogue that is online now.
+          PREVIOUS_CATALOG_URL: https://rashad-isayev.github.io/data/projects.json
+        run: node tools/build/build.js
+
+      - name: Decide whether to publish
+        id: decide
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # Scheduled runs publish only when the project catalogue changed.
+          curl -fsS https://rashad-isayev.github.io/data/projects.json -o /tmp/live.json || echo '{}' > /tmp/live.json
+          node -e '
+            const fs = require("fs");
+            const strip = (j) => JSON.stringify((j.projects ?? []));
+            const a = strip(JSON.parse(fs.readFileSync("data/projects.json", "utf8")));
+            const b = strip(JSON.parse(fs.readFileSync("/tmp/live.json", "utf8")));
+            console.log(a === b ? "publish=false" : "publish=true");
+          ' >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+      - name: Assemble the site
+        if: steps.decide.outputs.publish == 'true'
+        run: |
+          mkdir _site
+          rsync -a ./ _site/ \
+            --exclude '.git*' --exclude '.github' --exclude '_site' \
+            --exclude 'services' --exclude 'tools' --exclude 'docs' \
+            --exclude 'node_modules' --exclude 'package.json' \
+            --exclude 'content/**/*.md' --exclude 'content/memories' --exclude 'content/projects'
+          touch _site/.nojekyll
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.decide.outputs.publish == 'true'
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -8,15 +8,18 @@ My personal portfolio for **SITE 1101: Principles of Information Systems** at AD
 
 ## The concept
 
-- **The bookshelf is the interface.** The site opens on the shelf with every book closed, not on a landing page or an open book. Four volumes of one bound series stand together between brass bookends: **I Home**, **II About**, **III Projects** and **IV Blog**.
+- **The bookshelf is the interface.** The site opens on the shelf with every book closed, not on a landing page or an open book. Five volumes of one bound series stand together in an ordinary row of books: **I Home**, **II About**, **III Projects**, **IV Blog** and **V Memories**.
 - **First-person view.** You stand in front of a wall of built-in walnut bookcases, and the mouse sets where you look: the camera turns up to 7° left or right and 4.5° up or down around a fixed eye position, with no roll. The room stays still and is larger than the screen, so looking around reveals the neighbouring bays, the shelves above and below, and the cupboards. On touch screens you look around by dragging.
 - **A believable room.** Walnut uprights, shelves with deep front lips hiding a strip of warm light, grasscloth back panels, frame-and-panel cupboards with brass pulls, a cornice. Several hundred other books in believable runs (numbered sets, cloth, jackets, paperbacks, archive boxes, stacks lying flat) fill the shelves.
-- **One series, one design.** The four portfolio books share their size, quarter binding (dark goatskin spine and corners, cloth sides), raised bands, gilt lettering and volume numbers; only the cloth colour and thickness differ. Inside, they share one paper and one typographic system.
+- **One series, one design.** The five portfolio books share their size, quarter binding (dark goatskin spine and corners, cloth sides), raised bands, gilt lettering and volume numbers; only the cloth colour and thickness differ. Inside, they share one paper and one typographic system.
 - **Books behave like objects.** Hovering slides a book a little forward. Clicking pulls it out of the shelf, brings it towards you, turns it to face you, and opens the cover. Closing (**Put back**, **Escape** or clicking the room) reverses the same movement.
 - **Still a hardcover when open.** The boards overhang the paper, and their insides show the cover cloth turned in around the endpapers, so an open book is framed by its own binding. The page stacks lie flatter as the book opens, and the book leans back a little, as on a reading stand.
 - **Real pages.** The text inside is real HTML, typeset like a book: a warm printing ink, oldstyle figures, hyphenation, indented paragraphs, dropped chapter openings, running heads (the volume on the left, the chapter on the right), folios and a table of contents. The paper is one generated sheet shared by the 3D page block and the HTML pages, lit from the same direction as the room, with a shadowed gutter.
 - **Page turns.** A sheet lifts, crosses the spine and settles. It is posed frame by frame, and exactly one of its two faces is visible at any moment, so no page is ever seen mirrored.
-- **The Blog** collects articles written in Markdown (see *Writing an article* below). Until the first one is published it opens on an empty contents page that says so.
+- **Projects** has two parts: the three SITE 1101 course projects, written by hand, and my public GitHub repositories, read automatically every hour and given a page each.
+- **The Blog** is one anthology: every Markdown file in `content/blog/` becomes a chapter with its own address (`#/blog/<slug>`). Its contents page has a search field. Until the first article is published it says so.
+- **Memories** is a guestbook. Visitors draw a small mark of their own and sign it with a name; each mark arrives as a pull request, and only the ones I merge appear in the book.
+- How to manage all three is in **[docs/managing-content.md](docs/managing-content.md)**.
 - **The About book writes itself and hides a few things** (see below).
 
 ## The About book: an autobiography that writes itself
@@ -38,7 +41,7 @@ The About book is Volume II of the same series as Home, set in the same editoria
 
 ## Accessibility
 
-- **Navigation that is always available.** One header (Home, About, Projects, Blog, Read plainly, sound, GitHub) and a one-line footer stay on screen whatever the 3D scene is doing.
+- **Navigation that is always available.** One header (Home, About, Projects, Blog, Memories, Read plainly, sound, GitHub) and a one-line footer stay on screen whatever the 3D scene is doing.
 - **The flashlight without a mouse.** The flashlight is also a real button (Tab reaches it, Enter picks it up), and the invisible writing is listed in the plain version, so nothing essential depends on it.
 - **Addresses for every page.** Every book and page has its own address (`#/about/5`), so refreshing, sharing a link or using the back button works.
 - **Keyboard:**
@@ -52,7 +55,7 @@ The About book is Volume II of the same series as Home, set in the same editoria
 
 ## Technical architecture
 
-Plain HTML, CSS and JavaScript (ES modules), with no build step. It is served as static files by GitHub Pages.
+Plain HTML, CSS and JavaScript (ES modules), served as static files by GitHub Pages. No framework and no database: a small Node script (`tools/build/build.js`, no dependencies) turns the repository's content and my GitHub repositories into JSON files under `data/` when the site is deployed.
 
 The **hybrid** approach:
 
@@ -78,13 +81,21 @@ js/book/              opening/closing choreography, interaction state machine,
                       pagination, reader (page placement and page turns)
 js/about/             About book: page building (volume.js), self-writing pages (writer.js),
                       invisible ink (ink.js); uv/: the flashlight, the gloved hand and their layer
-js/content/           the text of the four books (edit these to change the content);
-                      blog/posts.js holds the articles, markdown.js renders them
+js/content/           the text of the five books; store.js loads the generated data,
+                      markdown.js renders articles safely, blog-search.js searches them,
+                      project-rules.js decides which repositories appear
+js/memories/          guestbook: signature schema and checks, drawing pad, ink, submission
 js/ui/                menu state, keyboard buttons over the books, plain reader, music and sound
 assets/               fonts (self-hosted, OFL), the music recording and the favicon
 vendor/three/         Three.js r187 bundle (+ CSS3DRenderer, RoomEnvironment), MIT
-tools/                local dev server; script that rebuilds the vendor bundle;
-                      music/: the score and piano synthesiser for the background music
+content/              blog/ articles (Markdown), memories/ approved signatures (JSON),
+                      projects/overrides.json
+data/                 generated by the build, not committed
+tools/                build/ the content build and the signature check; local dev server;
+                      vendor bundle script; music/ the score and piano synthesiser
+services/             memories-endpoint/: the Cloudflare Worker that turns a mark into a pull request
+.github/workflows/    deploy.yml (build + Pages), memories-check.yml (validates signature PRs)
+docs/                 managing-content.md
 ```
 
 **Key design decisions:**
@@ -94,23 +105,31 @@ tools/                local dev server; script that rebuilds the vendor bundle;
 - **Stable hover.** Hover is detected against fixed, invisible boxes at each book's shelf position, not against the moving book. A book that slides forward can therefore never slide out from under the cursor and flicker.
 - **Typeset pagination.** Content is flowed into fixed-size pages and split between words, so pages fill like a typeset book. The table of contents is filled in once page numbers are known.
 
-## Writing an article
-
-Articles live in `js/content/blog/posts.js`. Add an entry with a `slug`, `title`, `date` (YYYY-MM-DD), optional `category`, a one-sentence `summary` and the `body` in Markdown (paragraphs, `##` headings, emphasis, links, images, quotations, lists, code blocks). The Blog book sorts articles by date, lists them on its contents page and flows each one across as many pages as it needs. Images go in `assets/images/blog/`.
-
 ## Running locally
 
-Any static file server works. The one included disables caching, so module changes always show:
+Node 20 or later builds the data; any static server shows the site. The included server disables caching, so changes always show:
+
+```bash
+npm run build
+```
 
 ```bash
 python3 tools/serve.py 8765
 ```
 
-Then open http://localhost:8765.
+Then open http://localhost:8765. `node tools/build/build.js --skip-github` rebuilds articles and signatures without calling GitHub.
 
 ## Deployment
 
-The site is deployed by **GitHub Pages** from the `main` branch, root folder (`.nojekyll` is included so the files are served as they are). Every push to `main` updates https://rashad-isayev.github.io.
+GitHub Actions builds and publishes the site (`.github/workflows/deploy.yml`):
+
+- on every push to `main` (new articles, merged signatures, code);
+- about once an hour, to pick up repository changes for Projects (it publishes only when the catalogue actually changed);
+- by hand, from the Actions tab (*Build and deploy → Run workflow*).
+
+The workflow runs only on `main`'s own code and needs no secret: GitHub's automatic read-only token is enough to list public repositories. If GitHub cannot be read, the build keeps the catalogue already online rather than publishing an empty one. Signature pull requests are checked separately by `memories-check.yml`, which uses the checking code from `main`, has no secrets and only reads the files.
+
+The Memories submission endpoint is a separate, very small Cloudflare Worker; the site itself stays on GitHub Pages. Its setup is in `docs/managing-content.md`.
 
 ## Credits
 
