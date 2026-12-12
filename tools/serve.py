@@ -2,7 +2,7 @@
 """Local preview server with caching disabled, so edits show on every reload.
 
 Usage: python3 tools/serve.py [port]   (default port 8000)
-GitHub Pages serves the same files as-is; no build step is needed.
+Run `npm run build` first: it generates the data/ files the books read.
 """
 import http.server
 import os

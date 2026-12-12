@@ -1,0 +1,13 @@
+{
+  "name": "rashad-isayev.github.io",
+  "private": true,
+  "type": "module",
+  "description": "A Small Library: Rashad Isayev's interactive bookshelf portfolio",
+  "scripts": {
+    "build": "node tools/build/build.js",
+    "serve": "python3 tools/serve.py 8000"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
