@@ -1,0 +1,89 @@
+# Memories: turns a visitor's submission issue into a pull request.
+#
+# 1. "validate" reads the issue with read-only access and decides whether it
+#    is a well-formed submission within the limits.
+# 2. "publish" opens a branch with one signature file and a pull request,
+#    then labels and answers the issue. It never merges or approves.
+#
+# Both run main's own code. The issue's text is only ever read as data by
+# tools/memories/process-submission.js: it is never put into a shell
+# command or a workflow expression.
+#
+# To retry a submission (after a temporary failure): Actions → "Memories
+# submission" → Run workflow, with the issue number. Only people with write
+# access to the repository can do that.
+name: Memories submission
+
+on:
+  issues:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number of the submission to process again
+        required: true
+        type: number
+
+permissions: {}
+
+# One run at a time for each issue; different visitors are handled side by
+# side (each mark gets its own branch and file, so they never collide).
+concurrency:
+  group: memories-submission-${{ github.event.issue.number || inputs.issue }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    # Unrelated issues never start a runner.
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.issue.body, '<!-- memories-submission -->')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      outcome: ${{ steps.check.outputs.outcome }}
+      issue: ${{ steps.check.outputs.issue }}
+      reason: ${{ steps.check.outputs.reason }}
+      submission: ${{ steps.check.outputs.submission }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - id: check
+        name: Read and check the submission
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          ISSUE_NUMBER: ${{ inputs.issue }}
+        run: node tools/memories/process-submission.js validate
+
+  publish:
+    needs: validate
+    if: needs.validate.outputs.outcome == 'ok' || needs.validate.outputs.outcome == 'invalid'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # the signature branch (never main: main is protected)
+      pull-requests: write
+      issues: write
+      actions: write # starts the signature check on the new branch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Open the pull request, or explain why not
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          OUTCOME: ${{ needs.validate.outputs.outcome }}
+          ISSUE: ${{ needs.validate.outputs.issue }}
+          REASON: ${{ needs.validate.outputs.reason }}
+          SUBMISSION: ${{ needs.validate.outputs.submission }}
+        run: node tools/memories/process-submission.js publish

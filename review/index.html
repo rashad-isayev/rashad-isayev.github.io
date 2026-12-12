@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Memories — reviewing a mark</title>
+  <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../css/fonts.css">
+  <link rel="stylesheet" href="../css/base.css">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #2b2420; font-family: Literata, Georgia, serif; }
+    .sheet { box-sizing: border-box; width: min(92vw, 760px); padding: 44px 48px 36px; background: var(--paper, #f4eee1); color: var(--ink-print, #25211c); box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+    .kicker { margin: 0; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--ink-faint, #8f8576); }
+    h1 { margin: 6px 0 22px; font-weight: 400; font-size: 26px; }
+    .mark { position: relative; aspect-ratio: 5 / 2; border-top: 1px solid rgba(37,33,28,.15); border-bottom: 1px solid rgba(37,33,28,.15); color: #1d2233; }
+    .mark svg { display: block; width: 100%; height: 100%; }
+    .row { display: flex; gap: 28px; align-items: end; margin-top: 26px; }
+    .small { width: 150px; aspect-ratio: 5 / 2; color: #1d2233; }
+    .small svg { width: 100%; height: 100%; }
+    p { margin: 0; font-size: 15px; line-height: 1.5; }
+    .meta { color: var(--ink-soft, #5d554b); font-size: 13.5px; }
+    .error { color: #8a2c22; }
+  </style>
+</head>
+<body>
+  <main class="sheet">
+    <p class="kicker">Memories · reviewing a mark</p>
+    <h1 data-name>Loading…</h1>
+    <div class="mark" data-big></div>
+    <div class="row">
+      <div class="small" data-small aria-hidden="true"></div>
+      <p class="meta" data-meta>The small mark on the left is the size it will have in the book.</p>
+    </div>
+  </main>
+  <script type="module" src="../js/memories/review.js"></script>
+</body>
+</html>

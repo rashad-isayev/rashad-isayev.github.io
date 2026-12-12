@@ -1,0 +1,36 @@
+# Memories: when a signature pull request is merged or closed, marks the
+# visitor's issue approved or declined, closes it, and removes the branch.
+#
+# Runs main's code only (pull_request_target) and never checks out or runs
+# anything from the pull request. Only pull requests opened by the
+# submission workflow, on memories/<id> branches, are acted on.
+name: Memories moderation
+
+on:
+  pull_request_target:
+    types: [closed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  moderate:
+    if: startsWith(github.event.pull_request.head.ref, 'memories/') && github.event.pull_request.user.login == 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write # deletes the memories/<id> branch
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Close the loop on the visitor's issue
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/memories/process-submission.js moderate
