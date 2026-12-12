@@ -1,5 +1,5 @@
 import { SITE } from './blocks.js';
-import { DATA, loadSignatureChunk } from './store.js';
+import { DATA, FAILED, loadSignatureChunk } from './store.js';
 import { escapeHtml as esc } from './markdown.js';
 import { signatureSvg } from '../memories/ink.js';
 import { SignaturePad } from '../memories/pad.js';
@@ -85,17 +85,23 @@ function signaturePage(list, offset, grid, { isLast }) {
 
 /** Puts the ink into a page's marks, fetching their strokes if needed. */
 async function fill(page) {
-  const cells = [...page.querySelectorAll('.sig:not([data-inked])')];
+  const cells = [...page.querySelectorAll('.sig:not([data-inked]), .sig[data-inked="failed"]')];
   if (!cells.length) return;
   const chunkSize = DATA.memories?.chunk ?? 48;
   for (const btn of cells) btn.dataset.inked = 'pending';
   const indices = cells.map((b) => Number(b.dataset.index));
   const chunks = [...new Set(indices.map((i) => Math.floor(i / chunkSize)))];
   const loaded = await Promise.all(chunks.map((n) => loadSignatureChunk(n)));
-  const byId = new Map(loaded.flat().map((s) => [s.id, s.strokes]));
+  const failed = new Set(chunks.filter((n, i) => loaded[i] === null));
+  const byId = new Map(loaded.flatMap((d) => d ?? []).map((s) => [s.id, s.strokes]));
   const all = entries();
   for (const btn of cells) {
-    const e = all[Number(btn.dataset.index)];
+    const i = Number(btn.dataset.index);
+    if (failed.has(Math.floor(i / chunkSize))) {
+      btn.dataset.inked = 'failed'; // tried again when the page is next shown
+      continue;
+    }
+    const e = all[i];
     const strokes = e && byId.get(e.id);
     const check = strokes && cleanStrokes(strokes);
     if (!check || check.error) {
@@ -323,7 +329,11 @@ function buildMemories(context, { mode = 'double' } = {}) {
         <div class="memories-intro">
           <p class="memories-intro__text">${INTRO.welcome}</p>
           <p class="memories-intro__count">${
-            count ? `${count === 1 ? 'One mark has' : `${count} marks have`} been left so far.` : 'No marks have been left yet. The first page is waiting.'
+            FAILED.has('memories')
+              ? 'The marks could not be fetched just now. They will be bound in when this book is opened again.'
+              : count
+                ? `${count === 1 ? 'One mark has' : `${count} marks have`} been left so far.`
+                : 'No marks have been left yet. The first page is waiting.'
           }</p>
           <p class="memories-intro__link"><a href="#/memories/sign" data-goto-sign>Leave your mark</a></p>
         </div>`,

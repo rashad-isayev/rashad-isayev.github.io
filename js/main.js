@@ -78,11 +78,10 @@ async function boot() {
 
   // A fresher project list from GitHub, if the built one is old: applied the
   // next time Projects is opened (never under an open book).
+  // Likewise for a data set that failed at first and loaded on a retry.
   onDataChange((name) => {
-    if (name === 'projects') {
-      reader.invalidate('projects');
-      plain.invalidate();
-    }
+    reader.invalidate(name);
+    plain.invalidate();
   });
   refreshProjectsIfStale();
 
