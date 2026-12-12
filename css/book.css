@@ -630,3 +630,4 @@ nav[aria-label$="continued"] .contents__list { margin-top: 30px; }
 .page__body figure.course-photo { margin: 1.25em 0 0.6em; }
 .page__body figure.course-photo img { width: auto; height: 206px; max-width: calc(100% - 16px); max-height: none; margin: 0 auto; object-fit: contain; }
 .gh-mark.yt-mark { width: 1.15em; }
+.page__body .frontispiece figcaption { margin-top: calc(var(--caption-gap) + 9px); }

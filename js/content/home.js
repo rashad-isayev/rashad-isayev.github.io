@@ -42,7 +42,7 @@ export default {
       page: 'frontispiece',
       html: `
         <figure class="frontispiece">
-          ${photo({ src: 'assets/images/home/portrait.webp', width: 960, height: 1200, alt: 'Rashad Isayev in a beige half-zip jumper, standing in front of a cream stone column', ratio: '4 / 5' })}
+          ${photo({ src: 'assets/images/home/portrait.webp', width: 960, height: 1200, alt: 'Rashad Isayev in a beige half-zip jumper, standing in front of a cream stone column', caption: 'Authored by Rashad Isayev', ratio: '4 / 5' })}
         </figure>`,
     },
     // Page 2: title page.
