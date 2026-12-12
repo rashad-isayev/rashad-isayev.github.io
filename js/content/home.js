@@ -5,8 +5,7 @@ import { photo, bookLink, SITE } from './blocks.js';
  *   1 portrait · 2 title page · 3 Hello · 4 On this shelf ·
  *   5 Getting around · 6 Elsewhere
  *
- * The text is Rashad's own. The portrait is still a placeholder until the
- * profile photo arrives (pass `src` to photo() below).
+ * The text is Rashad's own; the portrait is assets/images/home/portrait.webp.
  */
 
 /* Restrained single-colour platform glyphs, drawn on a 24-unit grid. */
@@ -43,7 +42,7 @@ export default {
       page: 'frontispiece',
       html: `
         <figure class="frontispiece">
-          ${photo({ alt: 'Portrait of Rashad Isayev (profile photo)', ratio: '4 / 5' })}
+          ${photo({ src: 'assets/images/home/portrait.webp', width: 960, height: 1200, alt: 'Rashad Isayev in a beige half-zip jumper, standing in front of a cream stone column', ratio: '4 / 5' })}
         </figure>`,
     },
     // Page 2: title page.
@@ -70,8 +69,8 @@ export default {
     `<p>You are holding <em>Home</em>, the introduction.</p>`,
     `<p>${bookLink('about', 'About')} tells my story through my background, experiences, and interests. Some things, however, are not visible at first glance.</p>`,
     `<p>${bookLink('projects', 'Projects')} brings together the things I've built, documenting the ideas, challenges, and lessons behind them.</p>`,
-    `<p>${bookLink('blog', 'Blog')} is a space for my thoughts, observations, and ideas, bound into pages as I write them.</p>`,
-    `<p>${bookLink('memories', 'Memories')} is where visitors leave a mark.</p>`,
+    `<p class="keep-next">${bookLink('blog', 'Blog')} is a space for my thoughts, observations, and ideas, bound into pages as I write them.</p>`,
+    `<p class="keep">${bookLink('memories', 'Memories')} belongs to those who have visited this library. Here, you can leave a handwritten mark of your visit and become part of its pages.</p>`,
 
     // Page 5: a compact, typeset key to the controls (kept as one block so
     // the paginator never splits it across two pages).
@@ -88,20 +87,19 @@ export default {
          ${row(`${k('Home')} ${k('End')}`, 'First page, last page')}
          ${row(k('Esc', 'Escape'), 'Return the book to the shelf')}
        </dl>
-       <h3 class="keys__head">Ultraviolet flashlight <em>About only</em></h3>
+       <h3 class="keys__head">Ultraviolet flashlight <em>exclusive to About</em></h3>
        <dl class="keys">
          ${row(k('F'), 'Pick it up, or switch it on and off')}
          ${row(k('Q'), 'Put it back')}
          ${row(`${k('W')} ${k('A')} ${k('S')} ${k('D')}`, 'Aim it from the keyboard')}
-         ${row('Move the cursor', 'Aim it, anywhere on the pages; drag on touch')}
-         ${row('Light · Return lamp', 'The two buttons beside the page controls while it is held')}
+         ${row('Move the cursor', 'Aim it; on a touch screen, drag')}
        </dl>
        <p class="keys__note">Clicking outside an open book also returns it to the shelf. Music is switched on and off from the header, and <a href="#/read">Read plainly</a> offers every book as simple text.</p>
      </div>`,
 
     // Page 6.
     { chapter: 'Elsewhere', kicker: 'Links', id: 'links' },
-    `<p class="no-indent">Other places to find me and my work.</p>`,
+    `<p>Other places to find me and my work.</p>`,
     `<ul class="elsewhere">
        ${LINKS.map(
          (l) => `<li><a href="${l.href}" target="_blank" rel="noopener">${icon(l.icon)}<span class="elsewhere__name">${l.name}</span><span class="elsewhere__url">${l.label}</span></a></li>`
