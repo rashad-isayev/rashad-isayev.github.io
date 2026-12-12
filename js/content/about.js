@@ -1,196 +1,105 @@
-import { todo } from './blocks.js';
-import { buildJournal, renderJournalPlain } from '../about/journal.js';
+import { buildAbout, renderAboutPlain } from '../about/volume.js';
 
 /**
- * ABOUT — "The Unwritten Volume", an interactive autobiography.
+ * ABOUT — Volume II, the autobiography. Rashad's own account, in his words.
  *
- * Each chapter is a spread: on the left, things tucked between the pages
- * (a photograph, a letter, a folded note…); on the right, the page where the
- * story gets written. Opening an object reveals a fragment of Rashad's life
- * and inks its paragraph onto the facing page. Some discoveries add a date to
- * the chronology at the front; one object per chapter holds a keepsake that
- * travels to the last chapter. When all five keepsakes are there, the seal on
- * the final chapter can be broken and the ambitions are written in, ending on
- * a sentence that is deliberately unfinished.
+ * Structure (js/about/volume.js turns this into pages):
+ *   opening     the frontispiece photograph and the title page
+ *   chapters    in reading order; each has
+ *                 id, numeral, title
+ *                 paragraphs   the text, one string per paragraph; the
+ *                              first is set as the opening lead
+ *                 photo        optional { src, alt, caption }: without src a
+ *                              marked placeholder is shown until the photo
+ *                              arrives (put images in assets/about/)
+ *                 plate        optional typeset record that follows the text
+ *   ink         invisible ink: writing only the ultraviolet flashlight shows.
+ *               Kept apart from the text on purpose. Each note names the
+ *               paragraph it follows ({ chapter, after: paragraph index }) and
+ *               leaves a small gap there for itself.
  *
- * Everything inside todo(...) is a prompt for Rashad's own words.
+ * To add a chapter, add an entry to `chapters`; to add a hidden note, add an
+ * entry to `ink`. Nothing else needs to change.
  */
-export const JOURNAL = {
-  owner: 'Rashad Isayev',
+export const ABOUT = {
+  opening: {
+    photo: { src: null, alt: 'A photograph of Rashad Isayev' },
+    over: 'Volume II',
+    title: 'About',
+    line: 'A little more than meets the eye.',
+    author: 'Rashad Isayev',
+    imprint: 'A Personal Collection',
+  },
 
   chapters: [
     {
       id: 'origins',
       numeral: 'I',
-      title: 'Where I come from',
-      objects: [
-        {
-          id: 'photo',
-          kind: 'photo',
-          name: 'a photograph',
-          keepsake: 'stamp',
-          image: { src: null, alt: 'A photograph from where Rashad grew up' },
-          reveal: todo('A line for the back of the photo: the place, the year, who took it'),
-          written: todo('Where you grew up and what it was like: a short paragraph in your own words'),
-        },
-        {
-          id: 'map',
-          kind: 'map',
-          name: 'a hand-drawn map',
-          from: todo('Hometown'),
-          to: 'ADA University',
-          reveal: todo('One sentence about how you came to study at ADA University'),
-          written: todo('The path from your hometown to ADA University: when and why'),
-          milestone: { when: todo('Year'), what: todo('Came to ADA University') },
-        },
+      title: 'Origins',
+      paragraphs: [
+        'I was born and raised in Khachmaz, Azerbaijan. Growing up there meant experiencing life at a slower pace than in a large city. What I particularly remember about Khachmaz is its quiet streets and familiar surroundings.',
+        "Until the age of nine, I wasn't exactly the most intellectually curious child. I spent much of my day playing video games and scrolling through social media.",
+        'Then, one day, a question came to mind: where do the websites I visit actually come from?',
+        'My answer at the time was rather ridiculous.',
+        'That seemingly simple question marked the beginning of my journey into programming.',
       ],
+      photo: { src: null, alt: 'Khachmaz, Azerbaijan', caption: 'Khachmaz, Azerbaijan.' },
     },
     {
-      id: 'learning',
+      id: 'code',
       numeral: 'II',
-      title: 'Learning',
-      objects: [
-        {
-          id: 'letter',
-          kind: 'envelope',
-          name: 'an envelope',
-          keepsake: 'key',
-          to: 'Rashad',
-          reveal: todo('A short letter-style note about your school years: school name, what you were good at'),
-          written: todo('Your secondary education: school, focus subjects, anything you are proud of'),
-          milestone: { when: todo('Year'), what: todo('Graduated from (school name)') },
-        },
-        {
-          id: 'transcript',
-          kind: 'document',
-          name: 'a paper-clipped document',
-          title: 'ADA University',
-          reveal: todo('Your programme at ADA University, year of study and why you chose it'),
-          written: todo('University studies so far: programme, favourite courses, what you are learning'),
-          milestone: { when: todo('Year'), what: todo('Started (programme) at ADA University') },
-        },
+      title: 'From Curiosity to Code',
+      paragraphs: [
+        'At the age of nine, I started learning HTML and CSS, initially copying exactly what I saw in YouTube tutorials, often without fully understanding what I was writing.',
+        'As the years passed, I expanded my technology stack, learning JavaScript, React, Next.js, Node.js and databases.',
+        'Much of the time I had previously spent playing video games gradually shifted towards programming. My curiosity also extended beyond software development to network security and understanding how the internet actually works.',
+        'At twelve, I started learning C++ and participating in national informatics olympiads. Over the course of four years, I never secured a medal. However, in both tenth and eleventh grades, I made it to the final round — something I still consider a remarkable personal achievement.',
       ],
+      // A typeset record of the chapter's own facts, nothing added.
+      plate: {
+        title: 'In the margin',
+        rows: [
+          ['Age nine', 'HTML and CSS, copied from YouTube tutorials'],
+          ['The years after', 'JavaScript, React, Next.js, Node.js, databases'],
+          ['Alongside', 'Network security, and how the internet works'],
+          ['Age twelve', 'C++, and the national informatics olympiads'],
+          ['Grades ten and eleven', 'The final round, both years'],
+        ],
+      },
     },
     {
-      id: 'skills',
+      id: 'influences',
       numeral: 'III',
-      title: 'What I can do',
-      objects: [
-        {
-          id: 'drawing',
-          kind: 'drawing',
-          name: 'an unfinished drawing',
-          labels: [todo('Skill'), todo('Skill'), todo('Tool')],
-          reveal: todo('The tools and languages you actually use'),
-          written: todo('Technical skills and how you got them, with a concrete example for each'),
-        },
-        {
-          id: 'cards',
-          kind: 'cards',
-          name: 'a stack of index cards',
-          keepsake: 'pin',
-          cards: [todo('Qualification or certificate'), todo('Course or award'), todo('Language: level')],
-          reveal: todo('Certificates, courses or awards (only real ones)'),
-          written: todo('Qualifications: certificates, completed courses, languages you speak'),
-        },
+      title: 'Influences',
+      paragraphs: [
+        'One of the greatest influences on who I am today is, somewhat coincidentally, someone who shares my name: Rashad Isayev.',
+        "When I was around twelve or thirteen, I began thinking about pursuing my bachelor's degree abroad. While searching through YouTube one day, I came across his video about moving to Estonia and studying on a full scholarship.",
+        'Discovering someone with the same name as mine pursuing something I aspired to achieve was particularly motivating. Since then, his videos about discipline, motivation and travelling have been a significant source of inspiration for me.',
+        'Growing up, I also learned the importance of empathy, discipline and true friendship — three values that I continue to appreciate.',
       ],
     },
     {
-      id: 'activities',
+      id: 'environment',
       numeral: 'IV',
-      title: 'What I have taken part in',
-      objects: [
-        {
-          id: 'note',
-          kind: 'note',
-          name: 'a folded note',
-          reveal: todo('An activity, club, competition or volunteering you took part in, and your role'),
-          written: todo('Activities and experiences, in and outside ADA'),
-          milestone: { when: todo('Year'), what: todo('An activity or experience') },
-        },
-        {
-          id: 'ticket',
-          kind: 'fragment',
-          name: 'a torn scrap',
-          keepsake: 'ticket',
-          title: todo('Event'),
-          reveal: todo('A memorable event, hackathon, trip or project day: what happened'),
-          written: todo('A relevant experience and what it taught you'),
-          milestone: { when: todo('Year'), what: todo('A memorable event') },
-        },
+      title: 'A New Environment',
+      paragraphs: [
+        'After completing ninth grade in Khachmaz, I moved on to ADA School, where I spent my tenth and eleventh grades.',
+        'It marked the beginning of a new chapter in my education, introducing me to a different academic and social environment.',
       ],
-    },
-    {
-      id: 'interests',
-      numeral: 'V',
-      title: 'What holds my attention',
-      objects: [
-        {
-          id: 'margin',
-          kind: 'annotation',
-          name: 'a note in the margin',
-          short: todo('One word'),
-          reveal: todo('Something you are curious about lately, in two or three sentences'),
-          written: todo('Interests outside the classroom: what you read, make, play or follow'),
-        },
-        {
-          id: 'leaf',
-          kind: 'glassine',
-          name: 'something pressed under tissue paper',
-          keepsake: 'leaf',
-          reveal: todo('A hobby or interest that says something about you'),
-          written: todo('Why these interests matter to you'),
-        },
-      ],
+      // To be expanded: experiences at ADA School and ADA University.
     },
   ],
 
-  /** Notes that appear only once both discoveries have been made. */
-  connections: [
-    { requires: ['letter', 'transcript'], chapter: 'learning', note: todo('How school led to ADA: one handwritten sentence') },
-    { requires: ['cards', 'note'], chapter: 'activities', note: todo('How a skill (Ch. III) showed up in an activity: one sentence') },
-  ],
-
-  keepsakes: {
-    stamp: 'a postage stamp',
-    key: 'a small brass key',
-    pin: 'an enamel pin',
-    ticket: 'a ticket stub',
-    leaf: 'a pressed leaf',
-  },
-
-  /** Chapter ∞, written in when the seal is broken. */
-  ambitions: [
-    todo('Where you want to be in a few years: studies, work, the kind of problems you want to solve'),
-    todo('What you are working towards right now to get there'),
-  ],
-  unfinished: 'And after that, I would like to',
-
-  /**
-   * Invisible ink: writing only the ultraviolet lamp shows (see js/about/ink.js).
-   * Each entry sits on one page of the journal:
-   *   page    'exlibris', 'chronology', a chapter id for its objects page,
-   *           '<chapter id>/written' for the page facing it, 'final' (Chapter ∞)
-   *           or 'ambitions' (the last page)
-   *   at      [x, y] of the top-left corner, as fractions of the page
-   *   width   fraction of the page width
-   *   rotate  degrees; style 'hand' (handwriting) or 'print'
-   *   mark    false to leave out the small eye mark beside it
-   * These are placeholders: what is hidden, and what it adds up to, is yet to
-   * be decided.
-   */
   ink: [
-    { id: 'ink-exlibris', page: 'exlibris', at: [0.14, 0.79], width: 0.7, rotate: -2, style: 'hand', text: todo('Invisible ink: a first hidden line, such as why this journal exists') },
-    { id: 'ink-origins', page: 'origins', at: [0.5, 0.86], width: 0.42, rotate: 3, style: 'hand', text: todo('Invisible ink: a detail about where you grew up') },
-    { id: 'ink-learning', page: 'learning/written', at: [0.1, 0.82], width: 0.78, rotate: -1.5, style: 'hand', text: todo('Invisible ink: something you learned outside the classroom') },
-    { id: 'ink-activities', page: 'activities', at: [0.08, 0.88], width: 0.52, rotate: -3, style: 'print', text: todo('Invisible ink: a short reflection on an activity') },
-    { id: 'ink-final', page: 'final', at: [0.12, 0.885], width: 0.76, rotate: 0, style: 'hand', text: todo('Invisible ink: a clue that connects the chapters (to be decided)') },
+    { id: 'ink-origins', chapter: 'origins', after: 3, text: 'My original answer? God created them.', rotate: -2, indent: 0.14 },
+    { id: 'ink-code', chapter: 'code', after: 0, text: 'It all started with copying HTML from YouTube, line by line.', rotate: -1.5, indent: 0.04 },
+    { id: 'ink-influences', chapter: 'influences', after: 0, text: 'Yes, there is another Rashad Isayev.', rotate: 1.5, indent: 0.12 },
   ],
 };
 
 export default {
   id: 'about',
   title: 'About',
-  blocks: (context) => buildJournal(JOURNAL, context),
-  plain: (context) => renderJournalPlain(JOURNAL, context),
+  blocks: (context) => buildAbout(ABOUT, context),
+  plain: () => renderAboutPlain(ABOUT),
 };

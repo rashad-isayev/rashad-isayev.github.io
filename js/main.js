@@ -5,6 +5,7 @@ import { Navigation } from './ui/navigation.js';
 import { Sound } from './ui/sound.js';
 import home from './content/home.js';
 import about from './content/about.js';
+import { aboutWriter } from './about/volume.js';
 import projects from './content/projects.js';
 import blog from './content/blog.js';
 
@@ -98,6 +99,8 @@ async function boot() {
       if (app.controller.state === 'open' && app.controller.active?.id === 'about') l.attach(app.books.get('about'));
     }
     if (state === 'closing' || state === 'idle') lamp?.detach();
+    // The About pages write themselves in, but only once the book lies open.
+    aboutWriter.setReady(state === 'open');
   });
 
   const applyView = (route) => {

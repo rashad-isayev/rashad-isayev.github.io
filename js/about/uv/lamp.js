@@ -2,8 +2,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three';
 import { buildTorch, LENS_Y } from './torch.js';
 import { buildHand, FOREARM } from './hand.js';
-import { lightInk, hideInk } from '../ink.js';
-import { journalState } from '../journal.js';
+import { lightInk, hideInk, inkMemory } from '../ink.js';
 import { SERIES } from '../../scene/book-faces.js';
 import { prefersReducedMotion } from '../../core/math.js';
 
@@ -235,7 +234,7 @@ export class UvLamp {
     const help = document.createElement('p');
     help.id = 'lamp-help';
     help.className = 'visually-hidden';
-    help.textContent = 'An ultraviolet lamp for reading invisible ink in this journal. F picks it up and switches it on or off, W A S D aim it, Q puts it back.';
+    help.textContent = 'An ultraviolet lamp for reading invisible ink in this book. F picks it up and switches it on or off, W A S D aim it, Q puts it back.';
     stageEl.append(this.button, help);
   }
 
@@ -762,8 +761,7 @@ export class UvLamp {
 
   /** Writing held in the light for a moment counts as found (remembered, never shown without the lamp). */
   #noticeInk(seen) {
-    const st = journalState();
-    if (!st) return;
+    const st = inkMemory;
     const dt = this.lastDt || 1 / 60;
     for (const { id, coverage } of seen) {
       if (coverage < 0.45) {

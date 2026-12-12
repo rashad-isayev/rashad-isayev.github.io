@@ -1,8 +1,8 @@
 /**
- * Invisible ink in the About journal.
+ * Invisible ink in the About book.
  *
- * Each journal page can carry writing that only the ultraviolet lamp shows
- * (content: JOURNAL.ink in js/content/about.js). It lives in a layer over
+ * A page can carry writing that only the ultraviolet flashlight shows
+ * (content: ABOUT.ink in js/content/about.js). It lives in a layer over
  * the page, `.uv`, that is normally not drawn at all. While the lamp is lit
  * and aimed at the page, the layer is shown through an elliptical "lens"
  * the size and shape of the beam's footprint, with a soft edge: only what
@@ -21,7 +21,8 @@
 export const LAMP_MARK = `<svg viewBox="0 0 24 16" aria-hidden="true"><path d="M2 9c3-4 7-6 10-6s7 2 10 6c-3 4-7 6-10 6S5 13 2 9z" fill="none" stroke="currentColor" stroke-width="1.2"/><circle cx="12" cy="9" r="2.6" fill="currentColor"/><path d="M15.5 1.5l1.2-1.3M18.5 3l1.7-.9M20.8 5.4l1.8-.3" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/></svg>`;
 
 /**
- * Adds the ink layer to a page. `items` are the JOURNAL.ink entries for it.
+ * Adds the ink layer to a page. `items` are the ABOUT.ink entries whose gap
+ * (a `.ink-slot` left in the text after their paragraph) is on this page.
  */
 export function attachInk(page, items) {
   page.querySelector(':scope > .uv')?.remove();
@@ -35,20 +36,60 @@ export function attachInk(page, items) {
     const el = document.createElement('div');
     el.className = `ink ink--${item.style ?? 'hand'}`;
     el.dataset.ink = item.id;
-    el.style.left = `${item.at[0] * 100}%`;
-    el.style.top = `${item.at[1] * 100}%`;
-    if (item.width) el.style.width = `${item.width * 100}%`;
-    if (item.rotate) el.style.transform = `rotate(${item.rotate}deg)`;
-    el.innerHTML = `<span class="visually-hidden">Written in invisible ink: </span>${item.mark === false ? '' : `<span class="ink__mark">${LAMP_MARK}</span>`}${item.text}`;
+    el.dataset.indent = item.indent ?? 0;
+    if (item.rotate) el.style.rotate = `${item.rotate}deg`;
+    el.innerHTML = `<span class="visually-hidden">Written in invisible ink: </span>${item.text}`;
     ink.appendChild(el);
   }
   page.appendChild(uv);
-  // The only sign in ordinary light: the mark, faint in the foot margin.
+  // The only sign in ordinary light: a small mark, faint in the foot margin.
   const cue = document.createElement('span');
   cue.className = 'lamp-cue';
   cue.setAttribute('aria-hidden', 'true');
   cue.innerHTML = LAMP_MARK;
   page.appendChild(cue);
+}
+
+/** Lays each note over the gap its paragraph left for it. */
+function placeInk(page, ink) {
+  for (const el of ink.children) {
+    const slot = page.querySelector(`[data-ink-slot="${el.dataset.ink}"]`);
+    if (!slot) continue;
+    let x = 0;
+    let y = 0;
+    for (let n = slot; n && n !== page; n = n.offsetParent) {
+      x += n.offsetLeft;
+      y += n.offsetTop;
+    }
+    const indent = Number(el.dataset.indent) * slot.offsetWidth;
+    el.style.left = `${x + indent}px`;
+    el.style.width = `${slot.offsetWidth - indent}px`;
+    el.style.top = `${y + Math.max(0, (slot.offsetHeight - el.offsetHeight) / 2)}px`; // centred in the gap
+  }
+}
+
+/**
+ * Which notes the visitor has read under the lamp. Remembered between visits
+ * (the writing itself is never shown without the lamp).
+ */
+const FOUND_KEY = 'rashad-library:about:ink';
+export const inkMemory = {
+  found: new Set(safeRead()),
+  find(id) {
+    if (this.found.has(id)) return false;
+    this.found.add(id);
+    try {
+      localStorage.setItem(FOUND_KEY, JSON.stringify([...this.found]));
+    } catch {}
+    return true;
+  },
+};
+function safeRead() {
+  try {
+    return JSON.parse(localStorage.getItem(FOUND_KEY) || '[]');
+  } catch {
+    return [];
+  }
 }
 
 /**
@@ -75,7 +116,10 @@ export function lightInk(pages, beam) {
       if (uv.style.display !== 'none') uv.style.display = 'none';
       continue;
     }
-    uv.style.display = 'block';
+    if (uv.style.display !== 'block') {
+      uv.style.display = 'block';
+      placeInk(page, uv.querySelector('.uv__ink'));
+    }
     const { rx, ry, angle } = beam;
     const lens = uv.firstElementChild;
     const ink = lens.firstElementChild;
