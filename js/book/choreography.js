@@ -96,18 +96,24 @@ export function phaseName(t, direction) {
 }
 
 /**
- * Where an open book should hang in front of the camera so its spread
- * fills the space between the navigation bar and the footer.
+ * Where an open book should hang in front of the camera.
+ *
+ * Wide screens frame the whole spread, centred on the spine. Narrow screens
+ * frame one page of the same spread at a time: the book is placed closer so
+ * that one page fills the view, and it slides sideways as a whole (covers,
+ * pages, text) to bring its left or right page to the centre. `slide` says
+ * which: −1 frames the right-hand page, +1 the left-hand page, values in
+ * between are on the way. The spine sits at `centre + right · slide · W/2`.
  */
-export function computeReadingPose(book, rig, size, { single, navPx = 52, footerPx = 40, barPx = 52 }) {
+export function computeReadingPose(book, rig, size, { narrow, navPx = 52, footerPx = 40, barPx = 52 }) {
   const { W, H } = book.dims;
   const n = rig.neutral;
   const tanHalf = Math.tan(THREE.MathUtils.degToRad(rig.camera.fov / 2));
   const usableH = Math.max(0.4, (size.height - navPx - footerPx - barPx - 24) / size.height);
-  const spreadW = single ? W * 1.04 : 2 * W + 0.8;
+  const spreadW = narrow ? W * 1.04 : 2 * W + 0.8;
   const dist = Math.max(
     (H + 0.6) / (2 * tanHalf * usableH),
-    spreadW / (2 * tanHalf * size.aspect * (single ? 0.96 : 0.94))
+    spreadW / (2 * tanHalf * size.aspect * (narrow ? 0.96 : 0.94))
   );
   // Nudge down so the book sits centred between nav (top) and footer (bottom).
   const pxPerCm = size.height / (2 * dist * tanHalf);
@@ -118,10 +124,16 @@ export function computeReadingPose(book, rig, size, { single, navPx = 52, footer
     .addScaledVector(n.forward, dist)
     .addScaledVector(n.up, -centreShift);
   const closed = centre.clone().addScaledVector(n.right, -W / 2);
-  const open = single ? closed.clone() : centre.clone();
+  const open = centre.clone();
   // The book leans back a few degrees, as on a reading stand: the cover's
   // border and the top edge of the page stack come into view above the paper.
   const lean = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -THREE.MathUtils.degToRad(READING_LEAN));
   const quaternion = n.quaternion.clone().multiply(lean);
-  return { closed, open, quaternion, distance: dist, pxPerCm };
+  return { closed, open, centre, right: n.right.clone(), half: W / 2, quaternion, distance: dist, pxPerCm, narrow };
+}
+
+/** Moves the open position to a slide value (see computeReadingPose). */
+export function setReadingSlide(reading, slide) {
+  reading.slide = slide;
+  reading.open.copy(reading.centre).addScaledVector(reading.right, reading.narrow ? slide * reading.half : 0);
 }

@@ -322,7 +322,7 @@ function buildMemories(context, { mode = 'double' } = {}) {
   }
   // The signing spread opens on a left-hand page, so its two halves face
   // each other.
-  if (mode === 'double' && (2 + pages) % 2 === 1) blocks.push({ blank: true });
+  if ((2 + pages) % 2 === 1) blocks.push({ blank: true }); // the signing spread opens on a left page
   blocks.push({ page: 'sign', id: 'sign', build: () => signForm(state) });
   blocks.push({ page: 'sign-sheet', build: () => signSheet(state, context) });
   return blocks;

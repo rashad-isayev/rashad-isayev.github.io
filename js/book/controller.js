@@ -1,5 +1,5 @@
-import { Spring, clamp, prefersReducedMotion } from '../core/math.js';
-import { applyPose, computeReadingPose, phaseName } from './choreography.js';
+import { Spring, clamp, ease, prefersReducedMotion } from '../core/math.js';
+import { applyPose, computeReadingPose, phaseName, setReadingSlide } from './choreography.js';
 
 /**
  * Interaction state machine for the books.
@@ -20,6 +20,7 @@ import { applyPose, computeReadingPose, phaseName } from './choreography.js';
  */
 const OPEN_SECONDS = 2.5;
 const CLOSE_SECONDS = 1.9;
+const SLIDE_SECONDS = 0.42; // narrow screens: moving the book to its other page
 
 export class BookController extends EventTarget {
   constructor({ books, rig, stage, onFrame }) {
@@ -36,9 +37,19 @@ export class BookController extends EventTarget {
     this.queued = null;
     this.speed = 1;
     this.hovered = null;
-    this.single = false;
+    // Narrow screens frame one page of the spread at a time; `focus` says
+    // which ('left' or 'right'). The spread itself is the same as on a wide
+    // screen: only where the book hangs in front of the reader changes.
+    this.narrow = false;
+    this.focus = 'left';
+    this.slide = null; // { from, to, t, delay, resolve } while the book moves sideways
     this.reading = null;
     this.hover = new Map([...books.keys()].map((id) => [id, new Spring(0, 0.12)]));
+  }
+
+  /** Kept for older callers: true when one page is framed at a time. */
+  get single() {
+    return this.narrow;
   }
 
   get phase() {
@@ -93,16 +104,56 @@ export class BookController extends EventTarget {
     this.#pose();
   }
 
+  /**
+   * Frame the left or right page of the open spread (narrow screens). The
+   * whole book slides; returns a promise for the end of the movement.
+   * `delay` (seconds) lets a page turn get under way first.
+   */
+  setFocus(side, { instant = false, delay = 0 } = {}) {
+    const changed = side !== this.focus;
+    this.focus = side;
+    if (!this.reading) return Promise.resolve();
+    const to = side === 'left' ? 1 : -1;
+    this.slide?.resolve();
+    this.slide = null;
+    if (!this.narrow || instant || prefersReducedMotion() || this.state !== 'open') {
+      setReadingSlide(this.reading, to);
+      if (this.active && this.state === 'open') this.#pose();
+      if (changed) this.#emit('focus', { side });
+      return Promise.resolve();
+    }
+    if (this.reading.slide === to) return Promise.resolve();
+    const done = new Promise((resolve) => {
+      this.slide = { from: this.reading.slide, to, t: 0, delay, resolve };
+    });
+    this.#emit('focus', { side });
+    return done;
+  }
+
   #layoutReading() {
     const size = this.stage.size;
     const book = this.active;
     const navPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--nav-h')) || 52;
     const opts = { navPx, footerPx: parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--footer-h')) || 30 };
     // Two pages side by side unless that makes the text too small to read.
-    let pose = computeReadingPose(book, this.rig, size, { ...opts, single: false });
+    let pose = computeReadingPose(book, this.rig, size, { ...opts, narrow: false });
     const textPx = (18 * pose.pxPerCm * book.page.height) / 760;
-    this.single = size.aspect < 0.9 || textPx < 13.5;
-    if (this.single) pose = computeReadingPose(book, this.rig, size, { ...opts, single: true });
+    // One page at a time, if that is what it takes to read comfortably, and
+    // only when it actually brings the page closer: on a short, wide screen
+    // (a phone on its side) the height limits the book either way, and the
+    // whole spread is the better view.
+    if (size.aspect < 0.9 || textPx < 13.5) {
+      const near = computeReadingPose(book, this.rig, size, { ...opts, narrow: true });
+      this.narrow = near.pxPerCm > pose.pxPerCm * 1.15;
+      if (this.narrow) pose = near;
+    } else this.narrow = false;
+    // A resize mid-slide lands where the slide was going.
+    if (this.slide) {
+      const { resolve } = this.slide;
+      this.slide = null;
+      resolve();
+    }
+    setReadingSlide(pose, this.focus === 'left' ? 1 : -1);
     this.reading = pose;
   }
 
@@ -128,6 +179,22 @@ export class BookController extends EventTarget {
       }
     }
 
+    if (this.slide && this.active) {
+      const sl = this.slide;
+      if (sl.delay > 0) sl.delay -= dt;
+      else {
+        sl.t = Math.min(1, sl.t + dt / SLIDE_SECONDS);
+        setReadingSlide(this.reading, sl.from + (sl.to - sl.from) * ease.inOutCubic(sl.t));
+        if (this.direction === 0) this.#pose();
+        if (sl.t >= 1) {
+          this.slide = null;
+          sl.resolve();
+          this.#emit('slid', { side: this.focus });
+        }
+      }
+      active = true;
+    }
+
     if (this.direction !== 0 && this.active) {
       const duration = this.direction > 0 ? OPEN_SECONDS : CLOSE_SECONDS;
       const before = this.t;
@@ -142,6 +209,8 @@ export class BookController extends EventTarget {
         this.#emit('state', { state: 'open', prev: 'opening', id: this.active.id });
       } else if (this.t <= 0 && this.direction < 0) {
         const id = this.active.id;
+        this.slide?.resolve();
+        this.slide = null;
         this.direction = 0;
         this.state = 'idle';
         this.#poseResting(this.active, 0);

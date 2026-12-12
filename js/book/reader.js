@@ -10,9 +10,16 @@ import { prefersReducedMotion } from '../core/math.js';
  * They fade up as the cover settles, so the physical book becomes readable
  * without being swapped for a separate overlay.
  *
- * Page model: `index` is the page on the right-hand side. In two-page mode
- * the left side shows `index − 1`; in single-page mode (narrow screens) only
- * the right page is framed by the camera.
+ * Page model: a book is always a run of two-page spreads, pages 1–2, 3–4…,
+ * whatever the screen. `index` is the 0-based index of the right-hand page,
+ * so the left-hand page is `index − 1` (and its page number is `index`).
+ * Wide screens frame the whole spread. Narrow screens frame one page of it,
+ * the `focus` ('left' or 'right'): moving to the other page of the same
+ * spread slides the whole book sideways (BookController.setFocus), moving to
+ * another spread turns a sheet as on a wide screen, and the book then slides
+ * to frame the new page. Narrow screens also set the type a little larger
+ * (layout 'single'), which may change how many pages a book has; the reader
+ * keeps its place by page content when that happens.
  *
  * Turning a page moves a "leaf" (two faces, back to back) around the gutter
  * with a CSS 3D rotation. Page elements are moved, never copied, so anything
@@ -43,7 +50,7 @@ export class ReaderManager {
 
   /* ------------------------------------------------ controller hooks */
 
-  prepare(book, controller) {
+  prepare(book, controller, page) {
     let reader = this.readers.get(book.id);
     if (!reader) {
       reader = new BookReader({ book, content: this.contents[book.id], manager: this });
@@ -51,7 +58,19 @@ export class ReaderManager {
     }
     this.current = reader;
     this.controller = controller;
-    reader.mount(controller.single ? 'single' : 'double');
+    reader.mount(controller.narrow ? 'single' : 'double');
+    // Open at the page asked for (a link), or where the reader left off.
+    const n = reader.pageFor(page);
+    if (n) {
+      reader.focus = reader.sideOf(n);
+      reader.show(reader.indexForPage(n));
+    }
+    controller.setFocus(reader.focus, { instant: true });
+    reader.applyFocus();
+  }
+
+  get narrow() {
+    return !!this.controller?.narrow;
   }
 
   setReveal(book, p) {
@@ -62,7 +81,11 @@ export class ReaderManager {
     const r = this.current;
     if (!r) return;
     const n = r.pageFor(page);
-    if (n) r.show(r.indexForPage(n));
+    if (n && (r.indexForPage(n) !== r.index || r.sideOf(n) !== r.focus)) {
+      r.focus = r.sideOf(n);
+      this.controller.setFocus(r.focus, { instant: true });
+      r.show(r.indexForPage(n));
+    }
     r.setInteractive(true);
     this.ui.hidden = false;
     this.#syncUi();
@@ -100,8 +123,12 @@ export class ReaderManager {
   relayout() {
     const r = this.current;
     if (!r || !this.controller) return;
-    const mode = this.controller.single ? 'single' : 'double';
-    if (mode !== r.mode) r.remount(mode);
+    const mode = this.controller.narrow ? 'single' : 'double';
+    if (mode !== r.mode) {
+      r.remount(mode);
+      this.controller.setFocus(r.focus, { instant: true });
+    }
+    r.applyFocus();
     this.#syncUi();
   }
 
@@ -111,22 +138,81 @@ export class ReaderManager {
 
   /* ---------------------------------------------------------- actions */
 
+  /**
+   * One step forwards (1) or backwards (−1): the next spread on a wide
+   * screen, the next page on a narrow one.
+   */
   async turn(dir) {
     const r = this.current;
-    if (!r || !r.interactive) return;
-    const turned = await r.turn(dir);
-    if (turned) this.#afterTurn();
+    if (!r || !r.interactive || r.busy || !r.canTurn(dir)) return;
+    if (!this.narrow) {
+      if (await r.turn(dir)) {
+        r.focus = dir > 0 ? 'left' : 'right';
+        this.#afterTurn();
+      }
+      return;
+    }
+    // Narrow: the other page of this spread is one slide away.
+    if ((dir > 0 && r.focus === 'left') || (dir < 0 && r.focus === 'right')) {
+      await this.#slideTo(dir > 0 ? 'right' : 'left');
+      return;
+    }
+    await this.#turnAndSlide(dir, null, dir > 0 ? 'left' : 'right');
   }
 
   /** Go to a page number, or to a chapter by its id (an article's slug). */
   async goTo(page) {
     const r = this.current;
-    if (!r || !r.interactive) return;
+    if (!r || !r.interactive || r.busy) return;
     const n = r.pageFor(page);
     if (!n) return;
     const target = r.indexForPage(n);
-    if (target === r.index) return;
-    const turned = await r.turn(Math.sign(target - r.index), target);
+    const side = r.sideOf(n);
+    if (target === r.index) {
+      if (this.narrow && side !== r.focus) await this.#slideTo(side);
+      else if (!this.narrow) r.focus = side;
+      return;
+    }
+    const dir = Math.sign(target - r.index);
+    if (!this.narrow) {
+      if (await r.turn(dir, target)) {
+        r.focus = side;
+        this.#afterTurn();
+      }
+      return;
+    }
+    await this.#turnAndSlide(dir, target, side);
+  }
+
+  /** Narrow screens: move the book to frame its other page. No sheet turns. */
+  async #slideTo(side) {
+    const r = this.current;
+    r.busy = true;
+    r.focus = side;
+    r.applyFocus({ moving: true });
+    await this.controller.setFocus(side);
+    r.busy = false;
+    if (this.current !== r) return;
+    r.applyFocus();
+    r.notifyShown();
+    this.#afterTurn();
+  }
+
+  /**
+   * Narrow screens: turn a sheet to another spread and, as it crosses the
+   * spine, slide the book to frame the page that is wanted.
+   */
+  async #turnAndSlide(dir, target, side) {
+    const r = this.current;
+    r.busy = true;
+    r.focus = side;
+    r.applyFocus({ moving: true });
+    const slide = this.controller.setFocus(side, { delay: prefersReducedMotion() ? 0 : 0.25 });
+    const turned = await r.turn(dir, target);
+    await slide;
+    r.busy = false;
+    if (this.current !== r) return;
+    r.applyFocus();
     if (turned) this.#afterTurn();
   }
 
@@ -146,6 +232,7 @@ export class ReaderManager {
     const folio = this.ui.querySelector('[data-role="folio"]');
     const [a, b] = r.visiblePages();
     folio.textContent = b ? `pp. ${a}–${b} of ${r.pages.length}` : `p. ${a} of ${r.pages.length}`;
+    this.ui.dataset.focus = this.narrow ? r.focus : '';
     this.ui.querySelector('[data-action="prev"]').disabled = !r.canTurn(-1);
     this.ui.querySelector('[data-action="next"]').disabled = !r.canTurn(1);
     const contents = this.ui.querySelector('[data-action="contents"]');
@@ -196,6 +283,8 @@ class BookReader {
     this.manager = manager;
     this.mode = null;
     this.index = 1;
+    this.focus = 'left';
+    this.busy = false; // a slide or a turn is under way (narrow screens)
     this.pages = [];
     this.interactive = false;
     this.turning = null;
@@ -239,11 +328,21 @@ class BookReader {
     this.show(this.index);
   }
 
+  /**
+   * The type size changes (the screen became narrow or wide): lay the book
+   * out again and keep the place. The page being read is followed by its
+   * first element, so the same text stays in view even when page numbers
+   * shift; the page's side follows from where it lands.
+   */
   remount(mode) {
-    const firstPage = this.firstVisiblePage();
     this.finishTurn();
+    const n = this.focusPage();
+    const marker = this.pages[n - 1]?.querySelector('.page__body > *');
     this.#paginate(mode);
-    this.show(this.indexForPage(firstPage));
+    let found = marker ? this.pages.findIndex((p) => p.contains(marker)) + 1 : 0;
+    if (!found) found = Math.min(n, this.pages.length);
+    this.focus = this.sideOf(found);
+    this.show(this.indexForPage(found));
   }
 
   unmount() {
@@ -279,7 +378,7 @@ class BookReader {
       });
     });
     this.index = Math.min(this.index, this.pages.length - 1);
-    if (mode === 'double' && this.index % 2 === 0) this.index = Math.max(1, this.index - 1);
+    if (this.index % 2 === 0) this.index = Math.max(1, this.index - 1);
     this.#hook('onPaginated');
   }
 
@@ -306,15 +405,29 @@ class BookReader {
     this.mode = null;
   }
 
-  /** Index of the right-hand page for a 1-based page number. */
+  /** Index of the right-hand page of the spread holding page n (1-based). */
   indexForPage(n) {
     const i = Math.min(Math.max(1, n), this.pages.length) - 1;
-    if (this.mode === 'single') return i;
     return i % 2 === 1 ? i : Math.min(i + 1, this.pages.length - 1);
   }
 
+  /** Odd pages are left-hand pages, even pages right-hand ones. */
+  sideOf(n) {
+    return n % 2 === 1 ? 'left' : 'right';
+  }
+
+  get narrow() {
+    return this.manager.narrow;
+  }
+
+  /** The page being read: the one framed on a narrow screen, remembered on a wide one. */
+  focusPage() {
+    return this.focus === 'right' ? this.index + 1 : this.index;
+  }
+
+  /** Page numbers in view. */
   visiblePages() {
-    if (this.mode === 'single') return [this.index + 1];
+    if (this.narrow) return [this.focusPage()];
     return [this.index, this.index + 1];
   }
 
@@ -322,19 +435,43 @@ class BookReader {
     return this.visiblePages()[0];
   }
 
+  /** Is there anything that way? A step is a spread wide, or a page narrow. */
   canTurn(dir) {
-    const step = this.mode === 'single' ? 1 : 2;
-    const next = this.index + dir * step;
-    return next >= (this.mode === 'single' ? 0 : 1) && next < this.pages.length;
+    if (this.narrow) {
+      if (dir > 0 && this.focus === 'left') return this.index < this.pages.length;
+      if (dir < 0 && this.focus === 'right') return true;
+    }
+    const next = this.index + dir * 2;
+    return next >= 1 && next < this.pages.length;
   }
 
   show(index) {
     this.index = index;
-    this.#place(this.left, this.mode === 'single' ? null : this.pages[index - 1], 'verso');
+    this.#place(this.left, this.pages[index - 1], 'verso');
     this.#place(this.right, this.pages[index], 'recto');
+    this.applyFocus();
+    this.#hook('onPageShown');
+  }
+
+  /** A slide has settled: book-specific behaviour for the page now in view. */
+  notifyShown() {
+    this.#hook('onPageShown');
+  }
+
+  /**
+   * Narrow screens: the page out of view can be neither clicked nor reached
+   * with Tab, and the page corners sit at the edges of the page in view.
+   * While the book moves, both pages are left alone.
+   */
+  applyFocus({ moving = false } = {}) {
+    const narrow = this.narrow;
+    this.spread.classList.toggle('is-narrow', narrow);
+    this.spread.classList.toggle('focus-left', narrow && this.focus === 'left');
+    this.spread.classList.toggle('focus-right', narrow && this.focus === 'right');
+    this.left.inert = narrow && !moving && this.focus !== 'left';
+    this.right.inert = narrow && !moving && this.focus !== 'right';
     this.spread.querySelector('.spread__corner--prev').hidden = !this.canTurn(-1);
     this.spread.querySelector('.spread__corner--next').hidden = !this.canTurn(1);
-    this.#hook('onPageShown');
   }
 
   /** Book-specific page behaviour (About's writing, Memories' signatures). */
@@ -371,9 +508,8 @@ class BookReader {
    */
   async turn(dir, target = null) {
     if (this.turning || !dir) return false;
-    const step = this.mode === 'single' ? 1 : 2;
-    const to = target ?? this.index + dir * step;
-    if (to < 0 || to >= this.pages.length || (this.mode === 'double' && to < 1)) return false;
+    const to = target ?? this.index + dir * 2;
+    if (to < 1 || to >= this.pages.length) return false;
 
     const reduced = prefersReducedMotion();
     const leaf = document.createElement('div');
@@ -397,15 +533,14 @@ class BookReader {
       face.prepend(page);
     };
 
-    const single = this.mode === 'single';
     if (dir > 0) {
       putIn(front, this.pages[this.index], 'recto');
-      putIn(back, single ? null : this.pages[to - 1], 'verso');
+      putIn(back, this.pages[to - 1], 'verso');
       this.#place(this.right, this.pages[to], 'recto');
     } else {
-      putIn(back, single ? null : this.pages[this.index - 1], 'verso');
+      putIn(back, this.pages[this.index - 1], 'verso');
       putIn(front, this.pages[to], 'recto');
-      this.#place(this.left, single ? null : this.pages[to - 1], 'verso');
+      this.#place(this.left, this.pages[to - 1], 'verso');
     }
     this.spread.appendChild(leaf);
     this.spread.classList.add('is-turning');

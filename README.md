@@ -50,7 +50,7 @@ The About book is Volume II of the same series as Home, set in the same editoria
   - The About book's flashlight is a real button, and its keys work without a mouse.
 - **A plain version.** **Read plainly** (`#/read`) shows every book, including the whole autobiography, as one ordinary scrollable document. It is also the entire site when the browser has no WebGL.
 - **Reduced motion** is respected: the view does not move, books move almost instantly, no flourishes.
-- **Small screens** get one page at a time, swipe to turn, and a touch-friendly control bar.
+- **Small screens** read the same two-page spreads, one page at a time: the open book is brought closer and slides sideways to show its left or right page, and a sheet turns only when the next page is on another spread. Swipe or tap the arrows to move; a resize or a turned phone keeps the page being read.
 - **Music and sound** are off by default and switched on with one control in the header. The choice is remembered; when it is on, the music starts at the first click or key press, as browsers require.
 
 ## Technical architecture

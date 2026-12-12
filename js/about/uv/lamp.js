@@ -258,6 +258,7 @@ export class UvLamp {
     this.aim.has = false;
     this.#placeOnBook();
     this.#bindInput();
+    this.#watchFocus(true);
     this.unloop?.();
     this.unloop = this.app.loop.add((dt) => this.update(dt));
     this.renderer.domElement.style.display = 'block';
@@ -277,8 +278,42 @@ export class UvLamp {
     this.button.hidden = true;
     this.hint.classList.remove('is-shown');
     this.#unbindInput();
+    this.#watchFocus(false);
     this.queuedPick = undefined;
     this.app.loop.invalidate();
+  }
+
+  /**
+   * Narrow screens: the book slides to show its other page. A resting lamp
+   * fades out with the page it lay on and reappears on the foot of the page
+   * now in view; a held lamp keeps its place and aims at that page.
+   */
+  #watchFocus(on) {
+    const c = this.app.controller;
+    if (!on) {
+      if (this.focusWatch) {
+        c.removeEventListener('focus', this.focusWatch.focus);
+        c.removeEventListener('slid', this.focusWatch.slid);
+      }
+      this.focusWatch = null;
+      return;
+    }
+    if (this.focusWatch) return;
+    const canvas = this.renderer.domElement;
+    const focus = () => {
+      if (!this.book) return;
+      if (this.state === 'resting' && c.slide) canvas.classList.remove('is-visible');
+      else this.#placeOnBook();
+    };
+    const slid = () => {
+      if (!this.book) return;
+      this.#placeOnBook();
+      if (this.state !== 'leaving' && this.state !== 'hidden') canvas.classList.add('is-visible');
+      this.app.loop.invalidate();
+    };
+    this.focusWatch = { focus, slid };
+    c.addEventListener('focus', focus);
+    c.addEventListener('slid', slid);
   }
 
   #finishLeaving() {
@@ -371,7 +406,9 @@ export class UvLamp {
     const reading = this.app.controller.reading;
     const tanX = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * this.camera.aspect;
     const halfVisible = reading.distance * tanX;
-    const bookRight = this.app.controller.single ? W / 2 : W; // from the centre of view
+    const narrow = this.app.controller.narrow;
+    const onLeft = narrow && this.app.controller.focus === 'left'; // the left page is in view
+    const bookRight = narrow ? W / 2 : W; // from the centre of view
     const side = halfVisible - bookRight > 6.4;
     this.mode = side ? 'side' : 'foot';
 
@@ -385,11 +422,11 @@ export class UvLamp {
       basis.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y));
       p.set(W + 2.75, -H / 2 + 8.4, zMid);
     } else {
-      // Lying along the foot of the book, head towards the spine.
-      const x = new THREE.Vector3(0, 1, 0);
-      const y = new THREE.Vector3(-1, 0, 0);
+      // Lying along the foot of the page in view, head towards the spine.
+      const x = new THREE.Vector3(0, onLeft ? -1 : 1, 0);
+      const y = new THREE.Vector3(onLeft ? 1 : -1, 0, 0);
       basis.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y));
-      p.set(W - 7.2, -H / 2 - 2.7, zMid);
+      p.set(onLeft ? -(W - 7.2) : W - 7.2, -H / 2 - 2.7, zMid);
     }
     q.setFromRotationMatrix(basis);
     this.restLocal = { p, q };
@@ -415,9 +452,9 @@ export class UvLamp {
     }
 
     // The sheet that catches the hand's shadow covers the open pages.
-    const spreadW = this.app.controller.single ? W : 2 * W;
+    const spreadW = narrow ? W : 2 * W;
     this.catcher.scale.set(spreadW + 1, H + 1, 1);
-    this.catcher.position.set(this.app.controller.single ? W / 2 : 0, 0, 0.05);
+    this.catcher.position.set(narrow ? (onLeft ? -W / 2 : W / 2) : 0, 0, 0.05);
 
     this.#buildOccluders();
     this.#defaultAim();
@@ -954,9 +991,11 @@ export class UvLamp {
   /** Sets the aim to a point on the pages (book frame), kept on the paper. */
   #setAim(x, y) {
     const { width: pw, height: ph, x0 } = this.book.page;
-    const single = this.app.controller.single;
-    const minX = single ? x0 : -(x0 + pw);
-    const maxX = x0 + pw;
+    // On a narrow screen the beam stays on the page in view.
+    const c = this.app.controller;
+    const onLeft = c.narrow && c.focus === 'left';
+    const minX = c.narrow && !onLeft ? x0 : -(x0 + pw);
+    const maxX = onLeft ? -x0 : x0 + pw;
     const local = new THREE.Vector3(THREE.MathUtils.clamp(x, minX + 0.5, maxX - 0.5), THREE.MathUtils.clamp(y, -ph / 2 + 0.5, ph / 2 - 0.5), 0.03);
     this.aim.target.copy(local.applyMatrix4(this.book.root.matrixWorld));
     if (!this.aim.has) this.aim.smooth.copy(this.aim.target);
@@ -967,6 +1006,7 @@ export class UvLamp {
   #defaultAim() {
     const { width: pw, x0 } = this.book.page;
     this.aim.has = false;
-    this.#setAim(x0 + pw * 0.5, 0);
+    const c = this.app.controller;
+    this.#setAim(c.narrow && c.focus === 'left' ? -(x0 + pw * 0.5) : x0 + pw * 0.5, 0);
   }
 }

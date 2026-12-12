@@ -70,6 +70,7 @@ export class App {
     });
     this.controller.addEventListener('state', (e) => this.#onState(e.detail));
     this.controller.addEventListener('hover', () => this.loop.invalidate());
+    this.controller.addEventListener('focus', () => this.loop.invalidate());
 
     this.input = new ShelfInput({
       stage,
@@ -155,7 +156,7 @@ export class App {
     document.body.dataset.state = state;
     this.hooks.onStateChange?.({ state, prev, id, single: this.controller.single });
 
-    if (state === 'opening' && prev === 'idle') this.hooks.reader?.prepare(this.books.get(id), this.controller);
+    if (state === 'opening' && prev === 'idle') this.hooks.reader?.prepare(this.books.get(id), this.controller, this.pendingPage);
     if (state === 'open') this.hooks.reader?.opened(this.pendingPage);
     if (state === 'closing') this.hooks.reader?.closing();
     if (state === 'idle') {

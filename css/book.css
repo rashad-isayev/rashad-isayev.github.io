@@ -101,11 +101,6 @@
     linear-gradient(to right, rgba(70, 52, 30, 0.08), rgba(70, 52, 30, 0) 2.4%);
   z-index: 2;
 }
-.spread.is-single .page--recto::after {
-  background:
-    linear-gradient(to right, rgba(42, 30, 16, 0.22) 0, rgba(42, 30, 16, 0.06) 3.5%, rgba(255, 250, 238, 0) 10%),
-    linear-gradient(to left, rgba(70, 52, 30, 0.09), rgba(70, 52, 30, 0) 2.4%);
-}
 
 .page > * { position: relative; z-index: 1; }
 
@@ -122,8 +117,6 @@
 .page__head .rh-book { display: none; }
 .page--verso .page__head .rh-book { display: inline; }
 .page--verso .page__head .rh-chapter { display: none; }
-.spread.is-single .page__head .rh-book { display: none; }
-.spread.is-single .page__head .rh-chapter { display: inline; }
 .page__body {
   flex: 1 1 auto;
   min-height: 0;
@@ -336,8 +329,9 @@
 .spread__corner--next::after { right: 0; background: linear-gradient(135deg, #eee6d6 50%, transparent 50%); }
 .spread__corner--prev::after { left: 0; background: linear-gradient(225deg, #eee6d6 50%, transparent 50%); }
 .spread__corner:hover::after { width: 34px; height: 34px; }
-.spread.is-single .spread__corner--prev { left: calc(var(--page-w) + var(--gutter)); }
-.spread.is-single .spread__corner--prev::after { background: linear-gradient(225deg, #eee6d6 50%, transparent 50%); }
+/* Narrow screens frame one page: its corners turn to the neighbouring page. */
+.spread.focus-left .spread__corner--next { right: auto; left: calc(var(--page-w) - 90px); }
+.spread.focus-right .spread__corner--prev { left: calc(var(--page-w) + var(--gutter)); }
 .spread.is-turning .spread__corner { visibility: hidden; }
 
 /* --------------------------------------------------------------------------
