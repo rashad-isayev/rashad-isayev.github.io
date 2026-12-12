@@ -434,12 +434,17 @@ class BookReader {
     });
     // Swipe to turn on touch screens.
     let start = null;
+    // (A page may claim the finger for something else, such as aiming the
+    // About journal's lamp: context.gestureLock.)
     this.spread.addEventListener('pointerdown', (e) => {
-      if (e.pointerType === 'mouse') return;
+      if (e.pointerType === 'mouse' || this.manager.context?.gestureLock) return;
       start = { x: e.clientX, y: e.clientY, t: performance.now() };
     });
     this.spread.addEventListener('pointerup', (e) => {
-      if (!start) return;
+      if (!start || this.manager.context?.gestureLock) {
+        start = null;
+        return;
+      }
       const dx = e.clientX - start.x;
       const dy = e.clientY - start.y;
       const quick = performance.now() - start.t < 700;

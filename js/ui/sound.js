@@ -200,6 +200,13 @@ export class Sound {
         this.#rustle(t + 0.06, { dur: 0.08, from: 2500, to: 2500, q: 2, gain: 0.35 });
         this.#thud(t + 0.02, { freq: 140, dur: 0.12, gain: 0.25 });
         break;
+      case 'switch': // the lamp's rubber switch clicking over
+        this.#rustle(t, { dur: 0.025, from: 5200, to: 5200, q: 3, gain: 0.28 });
+        this.#thud(t, { freq: 420, dur: 0.035, gain: 0.08 });
+        break;
+      case 'draw': // the lamp drawn out from behind the book
+        this.#rustle(t, { dur: 0.28, from: 1400, to: 2600, q: 1.4, gain: 0.12 });
+        break;
       default:
     }
   }

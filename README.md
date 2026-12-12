@@ -44,6 +44,15 @@ The About book, *an unfinished autobiography*, is a journal with things tucked b
 - One object in every chapter holds a **keepsake**, which flies off the page into the last chapter, **Chapter ∞, "Not yet written"**.
 - When all five keepsakes are there, its wax seal can be broken. My ambitions are then written in, ending on a sentence that is deliberately left unfinished.
 
+**The ultraviolet lamp.** Some lines in the journal are written in invisible ink. When the About book is open, a small UV lamp rests in a leather loop beside it, and the visitor reads the hidden writing by holding the lamp over the pages:
+
+- Click the lamp (or press **F**) and a gloved hand reaches in, draws it out of its loop and holds it, low on the right of the view. The lamp then points wherever the cursor is on the pages; a finger dragged across the page does the same on touch screens, and **W A S D** steer it from the keyboard.
+- **F**, or a click on its switch, turns the light off and on; **Q**, or a click anywhere else on the lamp or hand, puts it back.
+- The beam lands where the lamp's axis meets the paper, as a pool of violet light that is round when the lamp points straight down and longer when it rakes across the page. The ink shows only inside that pool, so a sentence half in the light is only half legible. Move the beam away, or switch off, and the writing is gone again.
+- Writing held in the light for a moment is remembered as found, but it is never shown without the lamp. The plain version lists all of it under "Under the lamp".
+- The lamp belongs to the About book alone: it appears only once About is open, its keys do nothing anywhere else, and closing the book puts it away. During a page turn the ink is hidden, so it never shows on a moving sheet.
+- Which lines are written in invisible ink, where they sit on the page and how they are lettered is set in `js/content/about.js` (`JOURNAL.ink`).
+
 **Settings and the non-game path:**
 
 - Progress is saved in the browser (`localStorage`).
@@ -54,6 +63,7 @@ The About book, *an unfinished autobiography*, is a journal with things tucked b
 ## Accessibility
 
 - **Navigation that is always available.** One header (Home, About, Projects, Blog, Read plainly, sound, GitHub) and a one-line footer stay on screen whatever the 3D scene is doing.
+- **The lamp without a mouse.** The lamp is also a real button (Tab reaches it, Enter picks it up), and the invisible writing is listed in the plain version, so nothing essential depends on it.
 - **Addresses for every page.** Every book and page has its own address (`#/about/5`), so refreshing, sharing a link or using the back button works.
 - **Keyboard:**
   - Tab moves through the books on the shelf, and Enter opens one.
@@ -75,6 +85,8 @@ The **hybrid** approach:
 - **Light.** A soft, shadow-casting key light from the upper left, a dim sky fill and a faint environment for reflections. The light from the strips under the shelves, and the soft shadows where panels meet shelves, are baked into the back panels.
 - **CSS3DRenderer** places the book's pages, which are ordinary HTML elements, into the same 3D scene with the same camera. The text sits exactly on the 3D paper, yet stays selectable, accessible and searchable.
 - **Rendering on demand.** Frames are drawn only while something moves. When the scene is still, nothing is rendered.
+- **The lamp's own layer.** The HTML pages lie over the WebGL canvas, so anything in front of the book would be hidden behind them. The hand and lamp are therefore drawn on a second transparent canvas above the pages, through the same camera; the open book is drawn into that canvas's depth buffer only, so the lamp still goes behind the book where it should. The glove is modelled as a signed distance field (rounded capsules for each finger joint, blended into the palm) and turned into a mesh in the background, between frames, when About opens. The ink is an HTML layer on each page, masked to the beam's ellipse in page pixels.
+- **The rest of the library.** The other books are generated from a table of bindings (cloth, quarter leather, sets, jackets, paperbacks, archive boxes), with plain or lettered spines, some leaning and some lying in stacks. Each has an id (`bay/row/position`), and `js/content/library-books.js` can give any of them a title, an author, a size, a colour or a binding, or add new ones.
 
 ```
 index.html            page shell: menu, stage, reader controls, plain reader, footer
@@ -88,7 +100,8 @@ js/scene/             renderer + CSS3D layer, room (bookcase, cupboards, objects
 js/scene/procedural/  noise, wood, paper and normal-map generation
 js/book/              opening/closing choreography, interaction state machine,
                       pagination, reader (page placement and page turns)
-js/about/             About journal: discovery state, the ten objects, progression logic
+js/about/             About journal: discovery state, the ten objects, progression logic,
+                      invisible ink (ink.js); uv/: the lamp, the gloved hand and their layer
 js/content/           the text of the four books (edit these to change the content);
                       blog/posts.js holds the articles, markdown.js renders them
 js/ui/                menu state, keyboard buttons over the books, plain reader, music and sound

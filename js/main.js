@@ -78,6 +78,28 @@ async function boot() {
     if (e.detail.direction > 0 || e.detail.name === 'slide') sound.play(e.detail.name);
   });
 
+  // The About journal's ultraviolet lamp: loaded the first time About is
+  // taken down, shown only while About lies open (js/about/uv/lamp.js).
+  let lamp = null;
+  const loadLamp = async () => {
+    if (!lamp) {
+      const { UvLamp } = await import('./about/uv/lamp.js');
+      lamp ??= new UvLamp(app, context);
+      app.lamp = lamp; // (for inspection in the console)
+    }
+    return lamp;
+  };
+  app.controller.addEventListener('state', async (e) => {
+    const { state, id } = e.detail;
+    if (id !== 'about') return;
+    if (state === 'opening') loadLamp();
+    if (state === 'open') {
+      const l = await loadLamp();
+      if (app.controller.state === 'open' && app.controller.active?.id === 'about') l.attach(app.books.get('about'));
+    }
+    if (state === 'closing' || state === 'idle') lamp?.detach();
+  });
+
   const applyView = (route) => {
     if (route.view === 'plain') plain.show(route.id);
     else plain.hide();

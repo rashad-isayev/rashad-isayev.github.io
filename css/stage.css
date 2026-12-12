@@ -95,3 +95,72 @@ body[data-mode="shelf"] .stage__hint.is-visible { opacity: 1; }
 
 body[data-mode="loading"] .stage__canvas { opacity: 0; }
 .stage__canvas { transition: opacity 0.9s; }
+
+/* --------------------------------------------------------------------------
+   The About journal's ultraviolet lamp (js/about/uv/lamp.js): the hand and
+   lamp are drawn on their own canvas above the pages; it never takes input.
+   -------------------------------------------------------------------------- */
+.stage__lamp {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 2;
+  display: none;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+.stage__lamp.is-visible { opacity: 1; }
+body[data-lamp="lamp"] .stage,
+body[data-lamp="switch"] .stage,
+body[data-lamp="lamp"] .stage .page,
+body[data-lamp="switch"] .stage .page { cursor: pointer; }
+/* While the light is on, the beam is the pointer. */
+body.is-lamp-on:not([data-lamp="lamp"]):not([data-lamp="switch"]) .stage .page { cursor: none; }
+body.is-lamp-on .stage .page :is(button, a, [role="button"]) { cursor: pointer; }
+
+/* A quiet note beside the lamp while the pointer rests on it. */
+.lamp-hint {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  margin: 0;
+  padding: 3px 7px 3px 8px;
+  color: var(--chrome-ink);
+  background: rgba(29, 23, 18, 0.78);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.lamp-hint.is-shown { opacity: 1; }
+.lamp-hint kbd {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 4px;
+  border: 1px solid rgba(195, 160, 97, 0.55);
+  border-radius: 2px;
+  font: 500 10px/1.5 var(--mono);
+  letter-spacing: 0;
+  color: var(--brass);
+}
+/* Keyboard access to the lamp: an invisible button kept over it. */
+.lamp-button {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: transparent;
+  pointer-events: none;
+  border-radius: 3px;
+}
+.lamp-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
