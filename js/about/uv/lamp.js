@@ -237,6 +237,7 @@ export class UvLamp {
     // standing note says what a tap does (the button carries the same words
     // for screen readers).
     this.touch = matchMedia('(hover: none), (pointer: coarse)');
+    this.touch.addEventListener?.('change', () => this.app.loop.invalidate());
     this.tapHint = document.createElement('p');
     this.tapHint.className = 'lamp-hint lamp-hint--tap';
     this.tapHint.setAttribute('aria-hidden', 'true');
