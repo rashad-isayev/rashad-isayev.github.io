@@ -581,3 +581,15 @@ nav[aria-label$="continued"] .contents__list { margin-top: 30px; }
 .page__body pre.code.continued { margin-top: 0; }
 .page__body ul.split, .page__body ol.split { margin-bottom: 0; }
 .page__body ul.continued, .page__body ol.continued { margin-top: 0; }
+
+/* Projects: a slightly smaller body size, and a quiet contents page. */
+.page--projects { --fs: 16.4px; --lh: 1.52; }
+.spread.is-single .page--projects { --fs: 18.8px; --lh: 1.5; }
+.page--projects .contents__part { margin: 30px 0 12px; padding-bottom: 7px; }
+.page--projects .contents__part:first-child { margin-top: 0; }
+.page--projects .contents__item { margin-bottom: 9px; }
+.page--projects .contents__item a { grid-template-areas: "name dots page"; column-gap: 8px; }
+.page--projects .contents__page { min-width: 1.6em; text-align: right; }
+.page--projects .contents__dots { transform: translateY(-4px); }
+.gh-mark { display: inline-block; width: 0.95em; height: 0.95em; margin: 0 0.28em 0 0.06em; vertical-align: -0.12em; opacity: 0.85; }
+.repo-links__source:hover .gh-mark { opacity: 1; }
