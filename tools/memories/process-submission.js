@@ -297,13 +297,10 @@ async function publishMark(gh, issue, sub) {
     if (!pr) throw new Error(`could not open a pull request for ${branch}: ${made.data?.message}`);
   } else pr = made.data;
 
-  // Ask the owner to review (a notification), and run the signature check
-  // on the branch: pull requests opened by a workflow do not start other
-  // workflows by themselves, but a dispatched run does.
+  // Ask the owner to review: that is the notification. GitHub also creates
+  // the "Memories check" run for this pull request, but holds it until the
+  // owner approves it, because a workflow opened the pull request.
   await gh.request('POST', `/pulls/${pr.number}/requested_reviewers`, { reviewers: [gh.owner] }, { ok: [422] }).catch(() => {});
-  await gh
-    .request('POST', '/actions/workflows/memories-check.yml/dispatches', { ref: branch })
-    .catch((e) => console.warn(`could not start the signature check: ${e.message}`));
   await accepted(pr);
 }
 

@@ -2,10 +2,9 @@
 # merged. The checking code always comes from main, never from the pull
 # request, and the job has no secrets and read-only access.
 #
-# - pull_request: a person's pull request that touches content/memories.
-# - workflow_dispatch: started by the submission workflow on the new
-#   memories/<id> branch (a pull request opened by a workflow does not start
-#   other workflows by itself). The result appears on the pull request.
+# For pull requests opened by the Memories submission workflow, GitHub holds
+# this run until a maintainer approves it ("Approve workflows to run" on the
+# pull request), because they were opened by a workflow.
 name: Memories check
 
 on:
@@ -13,28 +12,26 @@ on:
     branches: [main]
     paths:
       - "content/memories/**"
-  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   check:
-    if: github.event_name == 'pull_request' || startsWith(github.ref, 'refs/heads/memories/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
       - name: Trusted checker (main)
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || 'main' }}
+          ref: ${{ github.event.pull_request.base.sha }}
           path: trusted
           persist-credentials: false
 
       - name: The files to check
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          ref: ${{ github.event.pull_request.head.sha }}
           path: pr
           fetch-depth: 0
           persist-credentials: false
@@ -45,5 +42,5 @@ jobs:
 
       - name: Validate the signature files
         env:
-          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || 'origin/main' }}
+          BASE: ${{ github.event.pull_request.base.sha }}
         run: node trusted/tools/build/check-memories.js pr "$BASE"

@@ -237,12 +237,15 @@ account cannot leave a mark.
   the pull request's branch with the book's own code, full size and at the
   size it will have on a page. Nothing from the visitor is shown except the
   numbers of the drawing and the name.
-- **Signature check.** The pull request shows a **Memories check** run,
-  which confirms that it only adds one valid signature file. Workflows do not
-  start other workflows by opening a pull request, so the submission
-  workflow starts this check on the branch itself; if it is ever missing,
-  run it from [Actions → Memories check](https://github.com/rashad-isayev/rashad-isayev.github.io/actions/workflows/memories-check.yml)
-  → *Run workflow* → branch `memories/<id>`.
+- **Signature check.** Each pull request gets a **Memories check** run,
+  which confirms that it only adds one valid signature file, using the
+  checking code from `main`. Because the pull request was opened by a
+  workflow, GitHub holds this run until you allow it: on the pull request,
+  click **Approve workflows to run** (in the box at the bottom of the
+  *Conversation* tab), and the check runs within a minute. It reads the
+  file only and has no secrets, so approving it is safe. The submission
+  workflow has already checked the same file before opening the pull
+  request; this is the independent second look.
 - **Approve:** merge the pull request (any merge method; a squash keeps the
   history tidy). The `main` ruleset needs an approving review from someone
   other than the author; the author is the GitHub Actions bot, so you can

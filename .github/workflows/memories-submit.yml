@@ -70,7 +70,6 @@ jobs:
       contents: write # the signature branch (never main: main is protected)
       pull-requests: write
       issues: write
-      actions: write # starts the signature check on the new branch
     steps:
       - uses: actions/checkout@v7
         with:
