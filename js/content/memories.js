@@ -346,7 +346,7 @@ function buildMemories(context, { mode = 'double' } = {}) {
           <h1 class="title-page__name">${INTRO.title}</h1>
           <p class="title-page__line">${INTRO.line}</p>
           <div class="title-page__rule" aria-hidden="true"></div>
-          <p class="title-page__imprint">${SITE.name}</p>
+          <p class="title-page__imprint">${SITE.name}<br>A Personal Collection</p>
         </div>`,
     },
   ];

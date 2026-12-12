@@ -7,8 +7,24 @@
   position: relative;
   transform-style: preserve-3d;
   outline: none;
-  --fs: 17.5px;
+  /* The series' type scale. Every volume sets its pages with these; a book
+     may change --fs (Projects is set a little smaller), never the steps. */
+  --fs: 17.5px;               /* body text */
   --lh: 1.5;
+  --indent: 1.25em;           /* first-line indent of ordinary prose */
+  --t-lead: 1.08em;           /* the opening paragraph of a chapter */
+  --t-note: 0.86em;           /* notes, form help, small italic asides */
+  --t-caption: 0.78em;        /* captions, status lines, metadata */
+  --t-label: 11px;            /* letter-spaced capitals: kickers, running heads, labels */
+  --track-label: 0.2em;
+  --t-over: 13px;             /* the line above a title-page name */
+  /* Space */
+  --drop: 96px;               /* how far a chapter opening is dropped */
+  --drop-reference: 28px;     /* reference pages (keys, guide, forms) open high */
+  --caption-gap: 9px;         /* image to caption */
+  --rule-short: 44px;
+  /* A photograph printed on the page: narrow white border, hairline, soft shadow. */
+  --print-shadow: 0 0 0 7px #fffdf8, 0 0 0 8px rgba(42, 37, 32, 0.1), 0 6px 14px -4px rgba(42, 37, 32, 0.28);
 }
 .spread.is-single { --fs: 20px; --lh: 1.48; }
 
@@ -38,7 +54,10 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  padding: 58px 54px 0 54px;
+  /* The two sides' margins add up to the same width as the recto/verso pair
+     below, so the paginator (which measures sideless pages) and the reader
+     break lines in exactly the same places. */
+  padding: 58px 55px 0 55px;
   /* Printing ink: a warm near-black, never pure black on cream. */
   color: var(--ink-print);
   background-color: var(--paper);
@@ -107,8 +126,8 @@
 .page__head {
   margin: 0 0 18px;
   min-height: 16px;
-  font-size: 11px;
-  letter-spacing: 0.2em;
+  font-size: var(--t-label);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--ink-faint);
   text-align: center;
@@ -139,16 +158,15 @@
 .page__body p {
   margin: 0;
   text-align: justify;
-  text-indent: 1.25em;
+  text-indent: var(--indent);
   text-wrap: pretty; /* avoids a lone word on a paragraph's last line */
 }
-.page__body p:first-child,
-.page__body h3 + p,
-.page__body .chapter-head + p,
-.page__body figure + p,
+/* Every paragraph of prose is indented, the first after a heading too; only
+   the rest of a paragraph carried over from the previous page is flush, and
+   anything that is not prose (captions, labels, notes) sets its own. */
 .page__body .no-indent,
 .page__body p.continued { text-indent: 0; }
-.page__body p.lead { font-size: 1.08em; line-height: 1.47; text-indent: 0; margin-bottom: 0.5em; }
+.page__body p.lead { font-size: var(--t-lead); line-height: 1.47; margin-bottom: 0.5em; }
 
 /* Section heads: italic, at text size, as in a well-set book. */
 .page__body h3 {
@@ -177,11 +195,11 @@
 }
 .page__body a:hover { text-decoration-color: currentColor; }
 
-.chapter-head { margin: 96px 0 34px; } /* chapter openings are dropped */
+.chapter-head { margin: var(--drop) 0 34px; } /* chapter openings are dropped */
 .chapter-head__kicker {
   margin: 0 0 12px !important;
-  font-size: 11px;
-  letter-spacing: 0.24em;
+  font-size: var(--t-label);
+  letter-spacing: var(--track-label);
   text-transform: uppercase;
   color: var(--ink-faint);
   text-indent: 0 !important;
@@ -198,7 +216,7 @@
 .chapter-head::after {
   content: "";
   display: block;
-  width: 44px;
+  width: var(--rule-short);
   height: 1px;
   margin-top: 22px;
   background: currentColor;
@@ -214,13 +232,15 @@
   max-height: 300px;
   object-fit: cover;
 }
+/* One caption system for the series: small italic, centred under the image. */
 .page__body figcaption {
-  margin-top: 8px;
-  font-size: 0.76em;
+  margin-top: var(--caption-gap);
+  font-size: var(--t-caption);
   line-height: 1.4;
   font-style: italic;
   color: var(--ink-soft);
-  text-align: left;
+  text-align: center;
+  text-indent: 0;
 }
 .page__body .is-squeezed img { max-height: 200px; }
 
@@ -265,7 +285,7 @@
   border-radius: 2px;
 }
 .contents__item a:hover .contents__name { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.contents__kicker { grid-area: kicker; font-size: 11px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-faint); }
+.contents__kicker { grid-area: kicker; font-size: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
 .contents__name { grid-area: name; }
 .contents__dots { grid-area: dots; border-bottom: 1px dotted rgba(42, 37, 32, 0.35); transform: translateY(-5px); }
 .contents__page { grid-area: page; font-variant-numeric: oldstyle-nums; color: var(--ink-soft); }
@@ -411,18 +431,18 @@
 /* Plates are printed straight onto the page, with a hairline keyline. */
 .page--projects .page__body figure { padding: 0; border: 0; background: none; }
 .page--projects .page__body figure img { box-shadow: 0 0 0 1px rgba(42, 37, 32, 0.18); }
-.page--projects .page__body figcaption { margin-top: 9px; font-size: 0.7em; letter-spacing: 0.01em; }
+
 .page--projects .page__body figcaption::before { content: "Plate · "; font-variant: small-caps; letter-spacing: 0.08em; color: var(--ink-faint); }
 
 /* Blog: long-form reading. */
 .page__body blockquote { margin: 0.8em 0 0.9em 1.2em; padding-left: 0.9em; border-left: 1px solid var(--vol, var(--rule)); font-style: italic; color: var(--ink-soft); }
 .page__body blockquote p { text-indent: 0; }
 .page__body pre.code { margin: 0.8em 0; padding: 10px 12px; font-family: var(--mono); font-size: 0.68em; line-height: 1.5; white-space: pre-wrap; background: rgba(42, 37, 32, 0.045); }
-.page__body h3.minor { text-transform: none; letter-spacing: 0; font-style: italic; font-weight: 500; font-size: 0.95em; }
+.page__body h3.minor { font-weight: 500; }
 .page__body .section-break,
 .page__body .end-mark { margin: 0.9em 0; text-align: center !important; text-indent: 0 !important; color: var(--vol, var(--ink-faint)); letter-spacing: 0.4em; }
 .page__body .end-mark { letter-spacing: 0; font-size: 1.1em; }
-.contents__summary { margin: 4px 0 0 !important; font-size: 0.8em; line-height: 1.45; font-style: italic; color: var(--ink-soft); text-indent: 0 !important; text-align: left !important; }
+.contents__summary { margin: 4px 0 0 !important; font-size: var(--t-note); line-height: 1.45; font-style: italic; color: var(--ink-soft); text-indent: 0 !important; text-align: left !important; }
 
 /* Blog with no articles yet: an empty contents page, set with care. */
 .blog-empty { margin: 0; display: flex; flex-direction: column; height: 100%; }
@@ -430,8 +450,8 @@
 .blog-empty__lines li { display: grid; grid-template-columns: 1.6em 1fr 1.6em; align-items: end; height: 2.1em; }
 .blog-empty__lines li span:first-child { border-bottom: 1px solid rgba(42, 37, 32, 0.25); width: 1em; }
 .blog-empty__lines li .contents__dots { border-bottom: 1px dotted rgba(42, 37, 32, 0.3); transform: none; }
-.blog-empty__note { margin: 0 !important; text-align: center !important; font-style: italic; font-size: 1.12em; color: var(--ink); }
-.blog-empty__sub { margin: 12px auto 0 !important; max-width: 20em; text-align: center !important; font-size: 0.82em; line-height: 1.5; color: var(--ink-soft); }
+.blog-empty__note { margin: 0 !important; text-align: center !important; text-indent: 0; font-style: italic; font-size: 1.12em; color: var(--ink); }
+.blog-empty__sub { margin: 12px auto 0 !important; max-width: 20em; text-align: center !important; text-indent: 0; font-size: var(--t-note); line-height: 1.5; color: var(--ink-soft); }
 
 /* --------------------------------------------------------------------------
    Composed pages
@@ -442,10 +462,10 @@
 /* Home: frontispiece portrait and title page */
 .page__body .frontispiece { margin: auto; width: 78%; } /* about a fifth smaller than the page width */
 .page__body .frontispiece .photo-ph,
-.page__body .frontispiece img { width: 100%; max-height: none; box-shadow: 0 1px 2px rgba(0,0,0,0.15), 0 0 0 10px #fff, 0 0 0 11px rgba(0,0,0,0.08); }
+.page__body .frontispiece img { width: 100%; max-height: none; box-shadow: var(--print-shadow); }
 
 .title-page { margin: auto 0; text-align: center; }
-.title-page__over { margin: 0 0 18px; font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-faint); }
+.title-page__over { margin: 0 0 18px; font-size: var(--t-over); letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-faint); }
 .title-page__name {
   margin: 0;
   font-size: 46px;
@@ -456,8 +476,8 @@
   letter-spacing: -0.01em;
 }
 .title-page__line { margin: 22px auto 0; max-width: 22em; font-style: italic; color: var(--ink-soft); line-height: 1.45; }
-.title-page__rule { width: 60px; height: 1px; margin: 56px auto 22px; background: var(--foil); }
-.title-page__imprint { margin: 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); line-height: 1.8; }
+.title-page__rule { width: calc(var(--rule-short) + 16px); height: 1px; margin: 56px auto 22px; background: var(--foil); }
+.title-page__imprint { margin: 0; font-size: var(--t-over); letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); line-height: 1.8; }
 
 /* Keycaps: small printed caps rather than buttons. */
 .page__body kbd, .plain kbd {
@@ -469,7 +489,8 @@
 
 /* Home, Getting around: a typeset key of controls. */
 .keys-page { font-size: 0.8em; }
-.page--chapter-start:has(.keys-page) .chapter-head { margin: 28px 0 22px; } /* a reference page: no dropped opening */
+.page--chapter-start:has(.keys-page) .chapter-head,
+.page--chapter-start:has(.lead--guide) .chapter-head { margin: var(--drop-reference) 0 22px; } /* reference pages: no dropped opening */
 /* On phones the type is larger, so Home's short chapters open higher to keep
    each one on its own page (six pages in both layouts). */
 .spread.is-single .page--home.page--chapter-start .chapter-head { margin: 14px 0 18px; }
@@ -485,7 +506,7 @@
 .keys dd { margin: 0; color: var(--ink-soft); line-height: 1.38; }
 .page__body .keys__head { margin: 1em 0 0.35em; }
 .keys__head em { margin-left: 0.6em; font-style: italic; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-faint); }
-.page__body p.keys__note { margin-top: 0.8em; text-indent: 0; font-size: 0.95em; line-height: 1.45; color: var(--ink-soft); font-style: italic; }
+.page__body p.keys__note { margin-top: 0.8em; text-indent: 0; font-size: 1em; line-height: 1.45; color: var(--ink-soft); font-style: italic; }
 
 /* Home, Elsewhere: links with quiet platform marks. */
 .page__body ul.elsewhere { list-style: none; margin: 1.4em 0 0; padding: 0; }
@@ -498,13 +519,13 @@
 .elsewhere__url { font-size: 0.84em; color: var(--ink-faint); font-style: italic; }
 .elsewhere a:hover .elsewhere__name, .elsewhere a:focus-visible .elsewhere__name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 .elsewhere a:hover .elsewhere__icon { opacity: 1; }
-.page__body p.elsewhere__source { margin-top: auto; padding-top: 2em; text-indent: 0; font-size: 0.8em; font-style: italic; color: var(--ink-faint); }
+.page__body p.elsewhere__source { margin-top: auto; padding-top: 2em; text-indent: 0; text-align: left; font-size: var(--t-note); font-style: italic; color: var(--ink-faint); }
 
 /* Title-page facts (Projects): a small, ruled colophon table. */
 .title-page__facts { margin: 0 auto; max-width: 21em; display: grid; gap: 0; text-align: left; font-size: 14px; }
 .title-page__facts div { display: grid; grid-template-columns: 5.5em 1fr; align-items: baseline; padding: 7px 0; border-top: 1px solid var(--rule); }
 .title-page__facts div:last-child { border-bottom: 1px solid var(--rule); }
-.title-page__facts dt { font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
+.title-page__facts dt { font-size: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
 .title-page__facts dd { margin: 0; color: var(--ink-soft); }
 
 /* Projects: name plate and "next entry" */
@@ -527,45 +548,48 @@
    -------------------------------------------------------------------------- */
 .contents__part { margin: 26px 0 14px; padding-bottom: 6px; border-bottom: 1px solid var(--rule); }
 .contents__part:first-child { margin-top: 0; }
-.contents__part-name { display: block; font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--vol, var(--ink)); }
-.contents__part-note { display: block; margin-top: 3px; font-size: 0.74em; font-style: italic; color: var(--ink-faint); }
+.contents__part-name { display: block; font-size: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--vol, var(--ink)); }
+.contents__part-note { display: block; margin-top: 3px; font-size: var(--t-caption); font-style: italic; color: var(--ink-faint); }
 .page--contents .contents__title { margin-top: 48px; margin-bottom: 30px; }
 .page--contents .contents__item { margin-bottom: 13px; }
 nav[aria-label$="continued"] .contents__list { margin-top: 30px; }
 
 /* Projects: independent work from GitHub */
 .page__body .repo-facts { margin: 1.1em 0 0.9em; font-size: 0.8em; }
-.repo-facts div { display: grid; grid-template-columns: 9.8em 1fr; gap: 0 0.8em; align-items: baseline; padding: 3px 0; border-top: 1px solid var(--rule); }
+.repo-facts div { display: grid; grid-template-columns: 11.4em 1fr; gap: 0 0.8em; align-items: baseline; padding: 3px 0; border-top: 1px solid var(--rule); }
 .repo-facts div:last-child { border-bottom: 1px solid var(--rule); }
-.repo-facts dt { font-size: 10.5px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-faint); }
+.repo-facts dt { font-size: var(--t-label); letter-spacing: var(--track-label); text-transform: uppercase; color: var(--ink-faint); }
 .repo-facts dd { margin: 0; color: var(--ink-soft); line-height: 1.4; }
-.page__body p.repo-links { margin-top: 0.6em; text-indent: 0; font-size: 0.86em; font-style: italic; }
+.page__body p.repo-links { margin-top: 0.6em; text-indent: 0; text-align: left; font-size: var(--t-note); font-style: italic; }
 .page__body .repo-figure img { max-height: 250px; object-fit: contain; background: rgba(42, 37, 32, 0.03); }
 
 /* Blog: the contents page and its search line */
 .blog-contents .contents__title { margin: 30px 0 22px; }
 .blog-search { margin: 0 0 26px; }
-.blog-search__label { display: block; margin-bottom: 2px; font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-faint); }
+/* Form labels and inputs follow Memories' signing form: an italic label and
+   an entry in the text's own size on a printed rule. */
+.blog-search__label { display: block; margin-bottom: 2px; font-size: var(--t-note); font-style: italic; color: var(--ink-soft); }
 .blog-search__input {
   width: 100%;
   padding: 6px 0 5px;
-  font: italic 0.95em/1.4 var(--serif, inherit);
+  font: inherit;
+  line-height: var(--lh);
   color: var(--ink);
   background: transparent;
   border: 0;
-  border-bottom: 1px solid rgba(42, 37, 32, 0.35);
+  border-bottom: 1px solid rgba(37, 33, 28, 0.32);
   border-radius: 0;
   outline: none;
   -webkit-appearance: none;
   appearance: none;
 }
-.blog-search__input::placeholder { color: var(--ink-faint); opacity: 0.8; }
+.blog-search__input::placeholder { font-style: italic; color: var(--ink-faint); opacity: 1; }
 .blog-search__input:focus { border-bottom-color: var(--vol, var(--ink)); box-shadow: 0 1px 0 0 var(--vol, var(--ink)); }
 .blog-search__input::-webkit-search-cancel-button { filter: grayscale(1) opacity(0.5); }
-.page__body p.blog-search__status { margin: 8px 0 0; min-height: 1.3em; font-size: 0.74em; font-style: italic; color: var(--ink-faint); text-indent: 0; }
+.page__body p.blog-search__status { margin: 8px 0 0; min-height: 1.3em; font-size: var(--t-caption); font-style: italic; color: var(--ink-faint); text-indent: 0; }
 .blog-search__results { margin-top: 14px !important; }
 .blog-search__results mark { background: rgba(195, 154, 60, 0.28); color: inherit; padding: 0 1px; }
-.page__body p.back-to-contents { margin-top: 0.4em; text-align: center !important; text-indent: 0; font-size: 0.78em; font-style: italic; }
+.page__body p.back-to-contents { margin-top: 0.4em; text-align: center !important; text-indent: 0; font-size: var(--t-caption); font-style: italic; }
 .page__body figure.article-cover { margin-top: 0; }
 
 /* Blog: tables, mathematics and code */

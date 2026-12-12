@@ -27,7 +27,7 @@ const titlePage = {
       <h1 class="title-page__name">Blog</h1>
       <p class="title-page__line">Thoughts, observations, and ideas.</p>
       <div class="title-page__rule" aria-hidden="true"></div>
-      <p class="title-page__imprint">${SITE.name}</p>
+      <p class="title-page__imprint">${SITE.name}<br>A Personal Collection</p>
     </div>`,
 };
 

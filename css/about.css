@@ -15,11 +15,6 @@
   .page--writes.is-unwritten .w { opacity: 1; }
 }
 
-/* Every paragraph is set with a first-line indent, the first after a heading
-   too; only the continuation of a paragraph split across pages is flush. */
-.page--about .page__body p.about-text { text-indent: 1.25em; }
-.page--about .page__body p.about-text.continued { text-indent: 0; }
-
 /* Section heads inside a chapter: italic, at text size (as in book.css), with
    a little more air above than below. */
 .page--about .page__body h3.about-sub { margin: 1.05em 0 0.35em; }
@@ -43,9 +38,10 @@
   max-height: none;
   object-fit: cover;
   background: #ece6da;
-  box-shadow: 0 0 0 7px #fffdf8, 0 0 0 8px rgba(42, 37, 32, 0.1), 0 6px 14px -4px rgba(42, 37, 32, 0.28);
+  box-shadow: var(--print-shadow);
 }
-.page__body figure.about-photo figcaption { margin-top: 15px; text-align: center; font-style: italic; font-size: 0.78em; color: var(--ink-soft); }
+/* The caption itself is the series' (book.css); it clears the white border. */
+.page__body figure.about-photo figcaption { margin-top: calc(var(--caption-gap) + 7px); }
 .page__body figure.about-photo.is-squeezed img { max-height: 230px; width: auto; margin: 0 auto; }
 
 /* The personal philosophy: a composed space between two short rules. In
