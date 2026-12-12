@@ -47,7 +47,7 @@ export class PlainReader {
       body.appendChild(book.plain(this.context));
       return section;
     }
-    const blocks = typeof book.blocks === 'function' ? book.blocks(this.context) : book.blocks;
+    const blocks = typeof book.blocks === 'function' ? book.blocks(this.context, { mode: 'plain' }) : book.blocks;
     for (const block of blocks) {
       if (typeof block === 'string') {
         body.insertAdjacentHTML('beforeend', block);
@@ -59,10 +59,15 @@ export class PlainReader {
       } else if (block.html) {
         body.insertAdjacentHTML('beforeend', `<div class="plain__composed plain__composed--${block.page}">${block.html}</div>`);
       } else if (block.build) {
-        body.appendChild(block.build(this.context));
+        body.appendChild(block.build(this.context, { mode: 'plain' }));
       }
     }
     return section;
+  }
+
+  /** Content changed (a refreshed project list): render again when next shown. */
+  invalidate() {
+    if (this.root.hidden) this.rendered = false;
   }
 
   show(id) {

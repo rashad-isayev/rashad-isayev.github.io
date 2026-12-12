@@ -98,3 +98,16 @@ body[data-view="plain"] .site-footer { position: static; }
   .plain { padding-top: calc(var(--nav-h) + 24px); }
   .prose { font-size: 17px; }
 }
+
+/* Links that only make sense inside a book, and new content kinds. */
+.plain .back-to-contents, .plain .end-mark { display: none; }
+.plain .repo-facts div { display: grid; grid-template-columns: 9em 1fr; gap: 0 1em; padding: 4px 0; border-top: 1px solid var(--rule); }
+.plain .repo-facts dt { font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-faint); }
+.plain .repo-facts dd { margin: 0; }
+.plain .table { overflow-x: auto; }
+.plain table { border-collapse: collapse; font-size: 0.9em; }
+.plain th, .plain td { padding: 4px 10px 4px 0; border-bottom: 1px solid var(--rule); text-align: left; }
+.plain pre.code { overflow-x: auto; padding: 10px 12px; font-family: var(--mono); font-size: 14px; background: rgba(42, 37, 32, 0.05); }
+.plain .math { font-style: italic; }
+.plain__names { columns: 2; }
+.plain .plain__line { font-size: 1.1em; }

@@ -8,6 +8,9 @@ import about from './content/about.js';
 import { aboutWriter } from './about/volume.js';
 import projects from './content/projects.js';
 import blog from './content/blog.js';
+import memories from './content/memories.js';
+import { loadData, onDataChange } from './content/store.js';
+import { refreshProjectsIfStale } from './content/projects-live.js';
 
 /**
  * Entry point.
@@ -16,7 +19,7 @@ import blog from './content/blog.js';
  * 2. Build the 3D library — or, without WebGL, show the plain reader, which
  *    contains every book in full.
  */
-const CONTENTS = { home, about, projects, blog };
+const CONTENTS = { home, about, projects, blog, memories };
 
 async function loadFonts() {
   const faces = [
@@ -32,11 +35,15 @@ async function loadFonts() {
 }
 
 async function boot() {
-  await loadFonts();
+  // Fonts and the generated data (projects, articles, signatures) together.
+  await Promise.all([loadFonts(), loadData()]);
   const router = new Router();
   const status = document.getElementById('sr-status');
   const sound = new Sound(document.getElementById('sound-toggle'));
   const context = {
+    // Per-book page behaviour, set by the books that need it (About's
+    // writing and invisible ink, Memories' signatures): pageHooks[bookId].
+    pageHooks: {},
     sound: (name) => sound.play(name),
     // Lets pages (the About journal) tell screen-reader users what changed.
     announce: (message) => {
@@ -68,6 +75,16 @@ async function boot() {
     status,
     context,
   });
+
+  // A fresher project list from GitHub, if the built one is old: applied the
+  // next time Projects is opened (never under an open book).
+  onDataChange((name) => {
+    if (name === 'projects') {
+      reader.invalidate('projects');
+      plain.invalidate();
+    }
+  });
+  refreshProjectsIfStale();
 
   const app = new App({
     container: document.getElementById('stage'),

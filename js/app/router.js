@@ -5,18 +5,21 @@
  *   #/              the bookshelf
  *   #/home          the Home book, open (likewise #/about, #/projects, #/blog)
  *   #/about/7       the About book, open at page 7
+ *   #/blog/a-slug   the Blog, open at the article with that slug (any
+ *                   book: a chapter or page id instead of a number)
  *   #/read          the plain, fully accessible version of everything
  *   #/read/projects the plain version, scrolled to Projects
  */
-export const BOOK_IDS = ['home', 'about', 'projects', 'blog'];
+export const BOOK_IDS = ['home', 'about', 'projects', 'blog', 'memories'];
 
 export function parseHash(hash = location.hash) {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   const [first, second] = parts;
   if (first === 'read') return { view: 'plain', id: BOOK_IDS.includes(second) ? second : null };
   if (BOOK_IDS.includes(first)) {
-    const page = Number.parseInt(second, 10);
-    return { view: 'book', id: first, page: Number.isFinite(page) ? page : null };
+    if (/^\d+$/.test(second ?? '')) return { view: 'book', id: first, page: Number(second) };
+    const anchor = /^[a-z0-9][a-z0-9-]{0,80}$/i.test(second ?? '') ? second.toLowerCase() : null;
+    return { view: 'book', id: first, page: anchor };
   }
   return { view: 'shelf', id: null };
 }

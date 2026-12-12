@@ -1,14 +1,24 @@
 import { todo, photo, SITE } from './blocks.js';
+import { DATA } from './store.js';
+import { escapeHtml as esc } from './markdown.js';
+import { contentsEntry } from '../book/paginate.js';
 
 /**
- * PROJECTS — a lab notebook with the three mandatory course projects.
+ * PROJECTS — Volume III, in two parts.
  *
- * Each project has a title, a description and photographs/screenshots
- * (the assignment's minimum). Descriptions are Rashad's to write; images go
- * in assets/images/projects/ and replace the photo placeholders.
+ * Course Projects: the three SITE 1101 projects, written by hand here.
+ * They never depend on GitHub, so they are always in the book.
+ *
+ * Independent Projects: Rashad's public GitHub repositories, from the
+ * catalogue the site build generates (data/projects.json; see
+ * tools/build/projects.js and docs/managing-content.md). Each starts its own
+ * chapter; the contents list and the page numbers follow automatically.
  */
+const COURSE = 'Course Projects';
+const INDEPENDENT = 'Independent Projects';
+
 const project = ({ n, id, title, kicker, prompts, figures }) => [
-  { chapter: title, kicker: `Project ${String(n).padStart(2, '0')} · ${kicker}`, id },
+  { chapter: title, kicker: `Course project ${String(n).padStart(2, '0')} · ${kicker}`, id, part: COURSE },
   `<p class="lead">${todo(prompts.summary)}</p>`,
   `<h3>The brief</h3>`,
   `<p>${todo(prompts.brief)}</p>`,
@@ -20,85 +30,151 @@ const project = ({ n, id, title, kicker, prompts, figures }) => [
   `<p>${todo(prompts.learned)}</p>`,
 ];
 
+const courseProjects = [
+  ...project({
+    n: 1,
+    id: 'logic-gates',
+    title: 'Logic Gates',
+    kicker: 'Digital logic',
+    prompts: {
+      summary: 'One or two sentences: what Project 1 was and what you made',
+      brief: 'The task as it was given: what you had to build or show with logic gates',
+      did: 'Your approach and the result: circuits, tools, the steps you took',
+      learned: 'What you understood better afterwards; anything that surprised you',
+    },
+    figures: [
+      photo({ alt: 'Project 1: circuit or diagram', caption: todo('Caption for the first image'), ratio: '4 / 3' }),
+      photo({ alt: 'Project 1: result or screenshot', caption: todo('Caption for the second image'), ratio: '16 / 10' }),
+    ],
+  }),
+  ...project({
+    n: 2,
+    id: 'hour-of-code',
+    title: 'Hour of Code',
+    kicker: 'Programming',
+    prompts: {
+      summary: 'One or two sentences: what Project 2 (Hour of Code / Hour of AI) was and what you made',
+      brief: 'The activity you completed and what it asked of you',
+      did: 'What you built or solved, and how',
+      learned: 'What you learned from it',
+    },
+    figures: [
+      photo({ alt: 'Project 2: screenshot of the activity', caption: todo('Caption'), ratio: '16 / 10' }),
+      photo({ alt: 'Project 2: certificate or result', caption: todo('Caption'), ratio: '4 / 3' }),
+    ],
+  }),
+  ...project({
+    n: 3,
+    id: 'robotics',
+    title: 'Robotics',
+    kicker: 'Hardware & control',
+    prompts: {
+      summary: 'One or two sentences: what Project 3 was and what your robot did',
+      brief: 'The challenge, the kit or platform, and any team you worked with',
+      did: 'How you built and programmed it; what went wrong and how you fixed it',
+      learned: 'What you learned about hardware, programming or teamwork',
+    },
+    figures: [
+      photo({ alt: 'Project 3: the robot', caption: todo('Caption'), ratio: '4 / 3' }),
+      photo({ alt: 'Project 3: the robot in action or its code', caption: todo('Caption'), ratio: '4 / 3' }),
+    ],
+  }),
+];
+
+/* ------------------------------------------------ independent projects */
+
+const MONTH = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : '');
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** A slug-safe id for a repository's chapter (and its address). */
+export const repoId = (name) => `repo-${String(name).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`;
+
+function figure({ src, alt, caption }) {
+  return `<figure class="repo-figure"><img src="${esc(src)}" alt="${esc(alt ?? '')}" loading="lazy" decoding="async" referrerpolicy="no-referrer">${
+    caption ? `<figcaption>${esc(caption)}</figcaption>` : ''
+  }</figure>`;
+}
+
+function repoBlocks(p) {
+  const year = p.created ? new Date(p.created).getFullYear() : '';
+  const kicker = [p.featured ? 'Featured' : '', p.language, year].filter(Boolean).join(' · ');
+  const blocks = [{ chapter: esc(p.title || p.name), kicker: esc(kicker), id: repoId(p.name), part: INDEPENDENT, link: true }];
+
+  const paragraphs = p.text?.length ? p.text : p.description ? [p.description] : [];
+  paragraphs.forEach((t, i) => blocks.push(`<p${i === 0 ? ' class="lead"' : ''}>${esc(t)}</p>`));
+  if (p.cover) blocks.push(figure(p.cover));
+
+  const facts = [];
+  if (p.languages?.length) facts.push(['Written in', p.languages.join(', ')]);
+  if (p.topics?.length) facts.push(['Topics', p.topics.join(', ')]);
+  if (p.created) facts.push(['Begun', MONTH(p.created)]);
+  if (p.updated) facts.push(['Last worked on', MONTH(p.updated)]);
+  if (p.license) facts.push(['Licence', p.license]);
+  if (p.stars || p.forks) facts.push(['On GitHub', [p.stars ? plural(p.stars, 'star') : '', p.forks ? plural(p.forks, 'fork') : ''].filter(Boolean).join(', ')]);
+  blocks.push(
+    `<dl class="repo-facts keep">${facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>`,
+    `<p class="repo-links keep"><a href="${esc(p.url)}" target="_blank" rel="noopener noreferrer">Source on GitHub</a>${
+      p.homepage ? ` <span aria-hidden="true">·</span> <a href="${esc(p.homepage)}" target="_blank" rel="noopener noreferrer">Visit the project</a>` : ''
+    }</p>`
+  );
+  for (const shot of p.screenshots ?? []) blocks.push(figure(shot));
+  return blocks;
+}
+
+function independentProjects() {
+  const catalogue = DATA.projects;
+  const list = (catalogue?.projects ?? []).filter((p) => p && p.name && /^https:\/\/github\.com\//.test(p.url ?? ''));
+  if (list.length) return list.flatMap(repoBlocks);
+  // Only reached if the catalogue could not be loaded at all.
+  return [
+    { chapter: 'On GitHub', kicker: INDEPENDENT, id: 'independent', part: INDEPENDENT },
+    `<p class="lead">My own projects are listed here from GitHub, and they could not be loaded just now.</p>`,
+    `<p>They are all on <a href="${SITE.github}" target="_blank" rel="noopener noreferrer">my GitHub profile</a>.</p>`,
+  ];
+}
+
 export default {
   id: 'projects',
   title: 'Projects',
-  blocks: [
+  blocks: () => [
     {
       page: 'title',
       html: `
         <div class="title-page">
           <p class="title-page__over">Volume III</p>
           <h1 class="title-page__name">Projects</h1>
-          <p class="title-page__line">Three projects, each with the brief, what I built, and what I took away from it.</p>
+          <p class="title-page__line">The ideas, challenges, and lessons behind the things I've built.</p>
           <div class="title-page__rule" aria-hidden="true"></div>
-          <dl class="title-page__facts">
-            <div><dt>Course</dt><dd>${SITE.course}</dd></div>
-            <div><dt>Where</dt><dd>${SITE.university}</dd></div>
-            <div><dt>Term</dt><dd>Fall 2026</dd></div>
-          </dl>
+          <p class="title-page__imprint">${SITE.name}</p>
         </div>`,
     },
-    { contents: true },
-
-    ...project({
-      n: 1,
-      id: 'logic-gates',
-      title: 'Logic Gates',
-      kicker: 'Digital logic',
-      prompts: {
-        summary: 'One or two sentences: what Project 1 was and what you made',
-        brief: 'The task as it was given: what you had to build or show with logic gates',
-        did: 'Your approach and the result: circuits, tools, the steps you took',
-        learned: 'What you understood better afterwards; anything that surprised you',
-      },
-      figures: [
-        photo({ alt: 'Project 1: circuit or diagram', caption: todo('Caption for the first image'), ratio: '4 / 3' }),
-        photo({ alt: 'Project 1: result or screenshot', caption: todo('Caption for the second image'), ratio: '16 / 10' }),
-      ],
-    }),
-
-    ...project({
-      n: 2,
-      id: 'hour-of-code',
-      title: 'Hour of Code',
-      kicker: 'Programming',
-      prompts: {
-        summary: 'One or two sentences: what Project 2 (Hour of Code / Hour of AI) was and what you made',
-        brief: 'The activity you completed and what it asked of you',
-        did: 'What you built or solved, and how',
-        learned: 'What you learned from it',
-      },
-      figures: [
-        photo({ alt: 'Project 2: screenshot of the activity', caption: todo('Caption'), ratio: '16 / 10' }),
-        photo({ alt: 'Project 2: certificate or result', caption: todo('Caption'), ratio: '4 / 3' }),
-      ],
-    }),
-
-    ...project({
-      n: 3,
-      id: 'robotics',
-      title: 'Robotics',
-      kicker: 'Hardware & control',
-      prompts: {
-        summary: 'One or two sentences: what Project 3 was and what your robot did',
-        brief: 'The challenge, the kit or platform, and any team you worked with',
-        did: 'How you built and programmed it; what went wrong and how you fixed it',
-        learned: 'What you learned about hardware, programming or teamwork',
-      },
-      figures: [
-        photo({ alt: 'Project 3: the robot', caption: todo('Caption'), ratio: '4 / 3' }),
-        photo({ alt: 'Project 3: the robot in action or its code', caption: todo('Caption'), ratio: '4 / 3' }),
-      ],
-    }),
-
     {
-      page: 'next-entry',
-      html: `
-        <div class="next-entry">
-          <p class="next-entry__date">Next entry</p>
-          <p class="next-entry__hand">More projects will be written in here.</p>
-        </div>`,
+      contents: true,
+      // The course part names its course; the independent part its source.
+      render: (chapters, { bookId }) => ({ entries: contentsWithParts(chapters, bookId) }),
     },
+    ...courseProjects,
+    ...independentProjects(),
   ],
 };
+
+
+function contentsWithParts(chapters, bookId) {
+  const notes = {
+    [COURSE]: `${SITE.course.split(' — ')[0]} · ${SITE.university} · Fall 2026`,
+    [INDEPENDENT]: 'From my public repositories on GitHub',
+  };
+  const out = [];
+  let part = null;
+  for (const c of chapters) {
+    if (c.part !== part) {
+      part = c.part;
+      const li = document.createElement('li');
+      li.className = 'contents__part';
+      li.innerHTML = `<span class="contents__part-name">${part}</span>${notes[part] ? `<span class="contents__part-note">${notes[part]}</span>` : ''}`;
+      out.push(li);
+    }
+    out.push(contentsEntry(c, bookId));
+  }
+  return out;
+}

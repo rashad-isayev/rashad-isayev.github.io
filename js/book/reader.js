@@ -35,6 +35,7 @@ export class ReaderManager {
     this.status = status;
     this.context = context; // shared with pages that build their own DOM (About)
     this.readers = new Map();
+    this.stale = new Set();
     this.current = null;
     this.#bindUi();
     this.#bindKeys();
@@ -60,7 +61,8 @@ export class ReaderManager {
   opened(page) {
     const r = this.current;
     if (!r) return;
-    if (page) r.show(r.indexForPage(page));
+    const n = r.pageFor(page);
+    if (n) r.show(r.indexForPage(n));
     r.setInteractive(true);
     this.ui.hidden = false;
     this.#syncUi();
@@ -76,7 +78,23 @@ export class ReaderManager {
 
   closed() {
     this.current?.unmount();
+    if (this.current && this.stale.has(this.current.book.id)) {
+      this.stale.delete(this.current.book.id);
+      this.current.invalidate();
+    }
     this.current = null;
+  }
+
+  /**
+   * New data for a book (a refreshed project list). A book on the shelf is
+   * laid out afresh next time it is opened; an open book is left exactly as
+   * it is until it is put back, so nothing moves under the reader.
+   */
+  invalidate(id) {
+    const reader = this.readers.get(id);
+    if (!reader) return;
+    if (this.current === reader) this.stale.add(id);
+    else reader.invalidate();
   }
 
   relayout() {
@@ -100,10 +118,13 @@ export class ReaderManager {
     if (turned) this.#afterTurn();
   }
 
-  async goTo(pageNumber) {
+  /** Go to a page number, or to a chapter by its id (an article's slug). */
+  async goTo(page) {
     const r = this.current;
     if (!r || !r.interactive) return;
-    const target = r.indexForPage(pageNumber);
+    const n = r.pageFor(page);
+    if (!n) return;
+    const target = r.indexForPage(n);
     if (target === r.index) return;
     const turned = await r.turn(Math.sign(target - r.index), target);
     if (turned) this.#afterTurn();
@@ -111,7 +132,10 @@ export class ReaderManager {
 
   #afterTurn() {
     const r = this.current;
-    this.router.replace(`/${r.book.id}/${r.firstVisiblePage()}`);
+    // Articles keep their own address (#/blog/a-slug) wherever they fall,
+    // so a shared link survives new articles and other screen sizes.
+    const chapter = r.chapterAt(Math.max(...r.visiblePages()));
+    this.router.replace(`/${r.book.id}/${chapter?.link ? chapter.id : r.firstVisiblePage()}`);
     this.#syncUi();
     this.#announce();
   }
@@ -232,7 +256,7 @@ class BookReader {
     this.spread.classList.toggle('is-single', mode === 'single');
     const content = this.content;
     const result = paginate({
-      blocks: typeof content.blocks === 'function' ? content.blocks(this.manager.context) : content.blocks,
+      blocks: typeof content.blocks === 'function' ? content.blocks(this.manager.context, { mode }) : content.blocks,
       bookId: this.book.id,
       title: content.title,
       width: this.pageW,
@@ -246,16 +270,40 @@ class BookReader {
     this.contentsPage = contentsIndex >= 0 ? contentsIndex + 1 : null;
     this.pages.forEach((p) => {
       p.addEventListener('click', (e) => {
-        const link = e.target.closest('[data-goto]');
-        if (link) {
-          e.preventDefault();
-          this.manager.goTo(Number(link.dataset.goto));
-        }
+        const link = e.target.closest('[data-goto], [data-goto-contents], [data-goto-sign]');
+        if (!link) return;
+        e.preventDefault();
+        if (link.dataset.goto) this.manager.goTo(Number(link.dataset.goto));
+        else if (link.hasAttribute('data-goto-contents')) this.manager.goTo('contents');
+        else this.manager.goTo('sign');
       });
     });
     this.index = Math.min(this.index, this.pages.length - 1);
     if (mode === 'double' && this.index % 2 === 0) this.index = Math.max(1, this.index - 1);
-    this.manager.context?.onPaginated?.(this);
+    this.#hook('onPaginated');
+  }
+
+  /** A page number for a number, or for a chapter id or page id. */
+  pageFor(ref) {
+    if (ref == null || ref === '') return null;
+    if (typeof ref === 'number' || /^\d+$/.test(ref)) return Number(ref);
+    if (ref === 'contents') return this.contentsPage;
+    const chapter = this.chapters.find((c) => c.id === ref);
+    if (chapter) return chapter.page;
+    const i = this.pages.findIndex((p) => p.id === `${this.book.id}-${ref}`);
+    return i >= 0 ? i + 1 : null;
+  }
+
+  /** The chapter a page belongs to (the last one starting on or before it). */
+  chapterAt(n) {
+    let found = null;
+    for (const c of this.chapters) if (c.page <= n) found = c;
+    return found;
+  }
+
+  /** Lay the book out again (new data arrived while it was on the shelf). */
+  invalidate() {
+    this.mode = null;
   }
 
   /** Index of the right-hand page for a 1-based page number. */
@@ -286,12 +334,18 @@ class BookReader {
     this.#place(this.right, this.pages[index], 'recto');
     this.spread.querySelector('.spread__corner--prev').hidden = !this.canTurn(-1);
     this.spread.querySelector('.spread__corner--next').hidden = !this.canTurn(1);
-    this.manager.context?.onPageShown?.(this);
+    this.#hook('onPageShown');
+  }
+
+  /** Book-specific page behaviour (About's writing, Memories' signatures). */
+  #hook(name, arg) {
+    this.manager.context?.pageHooks?.[this.book.id]?.[name]?.(this, arg);
   }
 
   #place(slot, page, side) {
     slot.replaceChildren();
     if (!page) return;
+    this.#hook('onPagePlaced', page);
     page.classList.remove('page--verso', 'page--recto');
     page.classList.add(`page--${side}`);
     slot.appendChild(page);
@@ -337,6 +391,7 @@ class BookReader {
     };
     const putIn = (face, page, side) => {
       if (!page) return face.prepend(blank());
+      this.#hook('onPagePlaced', page);
       page.classList.remove('page--verso', 'page--recto');
       page.classList.add(`page--${side}`);
       face.prepend(page);
