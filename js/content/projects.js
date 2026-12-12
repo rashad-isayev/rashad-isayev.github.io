@@ -44,7 +44,7 @@ const courseProjects = [
       'For our first project, we built logic gates using physical electronic components on a breadboard. It was interesting to see how the Boolean operations we had studied in class could actually be implemented using wires and transistors.',
       'Working with physical circuits was quite different from writing code. Even a small mistake in the wiring could affect the entire circuit.',
     ],
-    video: 'https://youtu.be/x-3-xO95mcQ',
+    video: 'https://youtu.be/OxZcXes4e-g',
     photos: [
       { src: 'logic-gates-breadboard', width: 1000, height: 870, alt: 'Rashad leaning over a breadboard, pressing a jumper wire into place beside its power module', caption: 'Working on our logic gate circuit.' },
       { src: 'logic-gates-assembling', width: 1000, height: 637, alt: 'Two hands fitting orange and yellow jumper wires into a breadboard, with a transistor lying on the table in front', caption: 'Connecting the electronic components.' },
@@ -59,7 +59,7 @@ const courseProjects = [
       'For our second project, we visited a school and introduced students to programming through interactive activities.',
       'I explained some of the basic concepts on the blackboard and demonstrated coding exercises on my laptop. It was a different experience for me because, instead of learning programming myself, I had to explain it to someone who was just getting started.',
     ],
-    video: 'https://youtu.be/xl1BdaiO93A',
+    video: 'https://youtu.be/x-3-xO95mcQ',
     photos: [
       { src: 'hour-of-ai-blackboard', width: 1000, height: 610, alt: 'Rashad writing on a green blackboard covered in chalk diagrams, with students gathered close around him', caption: 'Explaining programming concepts on the blackboard.' },
       { src: 'hour-of-ai-laptop', width: 1000, height: 636, alt: 'Rashad in a classroom holding an open laptop that shows a block-based coding game', caption: 'Demonstrating a coding exercise to the students.' },
@@ -74,7 +74,7 @@ const courseProjects = [
       'For our third project, we worked with a LEGO Mindstorms EV3 robot and programmed it to navigate a track marked on the floor.',
       'Unlike most of my previous programming experience, this project involved controlling something physical. We had to test how the robot responded to our code and make adjustments based on its actual movements.',
     ],
-    video: 'https://youtu.be/OxZcXes4e-g',
+    video: 'https://youtu.be/xl1BdaiO93A',
     photos: [
       { src: 'robotics-track', width: 1000, height: 586, alt: 'A LEGO Mindstorms EV3 robot at the corner of a rectangular track of black tape on a tiled floor', caption: 'Testing our robot on the track.' },
       { src: 'robotics-code', width: 746, height: 552, alt: 'Rashad pressing a button on the EV3 robot, holding a phone, next to the black tape line', caption: "Working on the robot's code." },
