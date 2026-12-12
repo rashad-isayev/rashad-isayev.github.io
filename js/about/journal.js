@@ -1,6 +1,7 @@
 import { JournalState } from './journal-state.js';
 import { buildObject, setOpen, inkify, KEEPSAKE_SVG } from './objects.js';
 import { prefersReducedMotion } from '../core/math.js';
+import { attachInk } from './ink.js';
 
 /**
  * Builds the About journal as composed pages and connects discoveries to
@@ -19,6 +20,8 @@ import { prefersReducedMotion } from '../core/math.js';
  */
 let state = null;
 const getState = (journal) => (state ??= new JournalState(journal));
+/** The journal's discoveries, once the About book has been opened (for the lamp). */
+export const journalState = () => state;
 
 /* Fixed page numbers (two pages per chapter after the two opening pages). */
 const chapterPage = (i) => 3 + i * 2;
@@ -30,6 +33,12 @@ export function buildJournal(journal, context) {
   context.journal = ctl;
   context.onPageShown = (reader) => {
     if (reader.book.id === 'about') ctl.pageShown(reader);
+  };
+  // Invisible ink is laid over the finished pages, by page (see ink.js).
+  const pageKeys = ['exlibris', 'chronology', ...journal.chapters.flatMap((c) => [c.id, `${c.id}/written`]), 'final', 'ambitions'];
+  context.onPaginated = (reader) => {
+    if (reader.book.id !== 'about') return;
+    reader.pages.forEach((page, i) => attachInk(page, (journal.ink || []).filter((item) => item.page === pageKeys[i])));
   };
 
   const blocks = [
@@ -78,6 +87,7 @@ class JournalController {
         <p class="journal-intro">This journal is not finished.</p>
         <p class="journal-intro">Things are tucked between its pages: a photograph, a letter, notes. Open them and the story gets written in.</p>
         <p class="journal-intro">One thing in every chapter is a keepsake. Its place is in the last chapter.</p>
+        <p class="journal-intro journal-intro--lamp hand">And some of it was written for a different light.</p>
       </div>
       <button type="button" class="ribbon" data-action="read-all">
         <span class="ribbon__label">Read without exploring</span>
@@ -436,6 +446,8 @@ export function renderJournalPlain(journal) {
       ${journal.connections.filter((x) => x.chapter === c.id).map((x) => `<p class="plain-journal__fragment">${x.note}</p>`).join('')}`
       )
       .join('')}
+    ${(journal.ink || []).length ? `<h3 class="plain__chapter"><span class="plain__kicker">Under the lamp</span>Written in invisible ink</h3>
+    <ul>${journal.ink.map((i) => `<li>${i.text}</li>`).join('')}</ul>` : ''}
     <h3 class="plain__chapter"><span class="plain__kicker">Chronology</span>Milestones</h3>
     <ul>${milestones.map((m) => `<li>${m.when} — ${m.what}</li>`).join('')}</ul>
     <h3 class="plain__chapter"><span class="plain__kicker">Chapter ∞</span>Not yet written</h3>

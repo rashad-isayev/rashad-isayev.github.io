@@ -748,3 +748,70 @@
    Plain version of the journal
    -------------------------------------------------------------------------- */
 .plain-journal__fragment { font-family: var(--hand); font-size: 22px; color: var(--ink-blue); line-height: 1.25; }
+
+/* --------------------------------------------------------------------------
+   Invisible ink (js/about/ink.js): shown only through the lamp's beam
+   -------------------------------------------------------------------------- */
+.page > .uv {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+.uv__lens,
+.uv__ink {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+/* The footprint of the beam: the ink is legible inside it, fading at its edge. */
+.uv__lens {
+  overflow: hidden;
+  -webkit-mask-image: radial-gradient(closest-side, #000 0, #000 46%, rgba(0, 0, 0, 0.55) 72%, rgba(0, 0, 0, 0) 100%);
+  mask-image: radial-gradient(closest-side, #000 0, #000 46%, rgba(0, 0, 0, 0.55) 72%, rgba(0, 0, 0, 0) 100%);
+}
+/* Fluorescent ink: pale blue-white, glowing a little into the paper. */
+.ink {
+  position: absolute;
+  color: #f1f6ff;
+  text-shadow: 0 0 1px rgba(232, 240, 255, 0.9), 0 0 4px rgba(170, 196, 255, 0.8), 0 0 11px rgba(130, 150, 255, 0.55);
+  transform-origin: 0 50%;
+}
+.ink--hand { font-family: var(--hand); font-size: 25px; line-height: 1.18; }
+.ink--print { font-size: 15px; line-height: 1.45; font-style: italic; letter-spacing: 0.01em; }
+.ink__mark { display: inline-block; margin-right: 7px; }
+.ink__mark svg { display: block; width: 26px; height: 17px; }
+.ink .placeholder { background: none; outline: 1px dashed rgba(226, 236, 255, 0.55); color: inherit; }
+.spread.is-turning .uv { display: none !important; }
+
+/* In ordinary light the only sign is the mark, faint in the foot margin. */
+.page > .lamp-cue {
+  position: absolute;
+  bottom: 22px;
+  z-index: 1;
+  width: 17px;
+  color: var(--pencil);
+  opacity: 0.38;
+  pointer-events: none;
+}
+.page > .lamp-cue svg { display: block; width: 17px; height: 11px; }
+.page--recto > .lamp-cue { right: 30px; }
+.page--verso > .lamp-cue { left: 30px; }
+.exlibris .journal-intro--lamp { font-size: 21px; color: var(--ink-soft); margin-top: 6px; }
+/* The beam's light on the paper: a violet pool, darkening the paper a little
+   as ultraviolet does (the paper's brighteners give it a faint blue cast). */
+.spread > .uv-spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  display: none;
+  border-radius: 50%;
+  transform-origin: 0 0;
+  pointer-events: none;
+  background: radial-gradient(closest-side, rgba(74, 52, 196, 0.56), rgba(74, 52, 196, 0.46) 26%, rgba(84, 62, 204, 0.22) 46%, rgba(96, 72, 214, 0.07) 68%, rgba(96, 72, 214, 0) 100%);
+  mix-blend-mode: multiply;
+}

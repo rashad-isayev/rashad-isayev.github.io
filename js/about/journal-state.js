@@ -15,6 +15,7 @@ export class JournalState extends EventTarget {
     this.revealed = new Set();
     this.sealBroken = false;
     this.readAll = false;
+    this.inkFound = new Set(); // invisible ink read under the lamp (never shown without it)
     this.#load();
   }
 
@@ -61,8 +62,18 @@ export class JournalState extends EventTarget {
     this.#emit('all', {});
   }
 
+  /** Records that a passage of invisible ink has been read under the lamp. */
+  findInk(id) {
+    if (this.inkFound.has(id)) return false;
+    this.inkFound.add(id);
+    this.#save();
+    this.#emit('ink', { id });
+    return true;
+  }
+
   reset() {
     this.revealed.clear();
+    this.inkFound.clear();
     this.sealBroken = false;
     this.readAll = false;
     this.#save();
@@ -85,6 +96,8 @@ export class JournalState extends EventTarget {
       for (const id of raw.revealed || []) if (known.has(id)) this.revealed.add(id);
       this.readAll = !!raw.readAll;
       this.sealBroken = !!raw.sealBroken && this.canBreakSeal;
+      const inkIds = new Set((this.journal.ink || []).map((i) => i.id));
+      for (const id of raw.ink || []) if (inkIds.has(id)) this.inkFound.add(id);
     } catch {
       /* private mode or corrupted data: start fresh */
     }
@@ -92,7 +105,7 @@ export class JournalState extends EventTarget {
 
   #save() {
     try {
-      localStorage.setItem(KEY, JSON.stringify({ revealed: [...this.revealed], sealBroken: this.sealBroken, readAll: this.readAll }));
+      localStorage.setItem(KEY, JSON.stringify({ revealed: [...this.revealed], sealBroken: this.sealBroken, readAll: this.readAll, ink: [...this.inkFound] }));
     } catch {
       /* storage unavailable: discoveries last for this visit only */
     }

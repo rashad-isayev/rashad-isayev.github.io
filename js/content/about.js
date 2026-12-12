@@ -165,6 +165,27 @@ export const JOURNAL = {
     todo('What you are working towards right now to get there'),
   ],
   unfinished: 'And after that, I would like to',
+
+  /**
+   * Invisible ink: writing only the ultraviolet lamp shows (see js/about/ink.js).
+   * Each entry sits on one page of the journal:
+   *   page    'exlibris', 'chronology', a chapter id for its objects page,
+   *           '<chapter id>/written' for the page facing it, 'final' (Chapter ∞)
+   *           or 'ambitions' (the last page)
+   *   at      [x, y] of the top-left corner, as fractions of the page
+   *   width   fraction of the page width
+   *   rotate  degrees; style 'hand' (handwriting) or 'print'
+   *   mark    false to leave out the small eye mark beside it
+   * These are placeholders: what is hidden, and what it adds up to, is yet to
+   * be decided.
+   */
+  ink: [
+    { id: 'ink-exlibris', page: 'exlibris', at: [0.14, 0.79], width: 0.7, rotate: -2, style: 'hand', text: todo('Invisible ink: a first hidden line, such as why this journal exists') },
+    { id: 'ink-origins', page: 'origins', at: [0.5, 0.86], width: 0.42, rotate: 3, style: 'hand', text: todo('Invisible ink: a detail about where you grew up') },
+    { id: 'ink-learning', page: 'learning/written', at: [0.1, 0.82], width: 0.78, rotate: -1.5, style: 'hand', text: todo('Invisible ink: something you learned outside the classroom') },
+    { id: 'ink-activities', page: 'activities', at: [0.08, 0.88], width: 0.52, rotate: -3, style: 'print', text: todo('Invisible ink: a short reflection on an activity') },
+    { id: 'ink-final', page: 'final', at: [0.12, 0.885], width: 0.76, rotate: 0, style: 'hand', text: todo('Invisible ink: a clue that connects the chapters (to be decided)') },
+  ],
 };
 
 export default {
