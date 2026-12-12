@@ -34,8 +34,9 @@ export class App {
     publishPaperToCss(); // the HTML pages print on the same sheet as the 3D book
 
     this.lighting = buildLighting(stage.scene, { quality: stage.isCoarse ? 'low' : 'high' });
-    const { slots } = buildRoom(stage.scene, BOOK_DESIGNS);
+    const { slots, catalogue } = buildRoom(stage.scene, BOOK_DESIGNS);
     this.slots = slots;
+    this.catalogue = catalogue; // every decorative book, by id (see js/content/library-books.js)
 
     for (const [id, design] of Object.entries(BOOK_DESIGNS)) {
       const book = new BookModel(id, design);

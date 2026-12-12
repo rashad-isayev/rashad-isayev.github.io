@@ -4,6 +4,7 @@ import { woodTextures } from './procedural/wood.js';
 import { makeNoise } from './procedural/noise.js';
 import { canvas, dataTexture, normalFromHeight } from './procedural/maps.js';
 import { buildRow, B, PALETTE } from './shelf-books.js';
+import { BOOK_OVERRIDES, ADDED_BOOKS } from '../content/library-books.js';
 import { plasterTexture } from './textures.js';
 import { seededRandom } from '../core/math.js';
 
@@ -80,9 +81,9 @@ export function buildRoom(scene, designs) {
   buildBackPanels(group, allBays);
   buildCupboards(group, walnut, brass, allBays);
   buildShell(group, allBays);
-  const slots = fillShelves(group, designs, allBays, brass);
+  const { slots, catalogue } = fillShelves(group, designs, allBays, brass);
 
-  return { group, slots };
+  return { group, slots, catalogue };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -378,14 +379,19 @@ function buildShell(group, allBays) {
 
 /**
  * Books and the few objects that share the shelves. The centre bay's main
- * shelf holds the four portfolio volumes between a pair of brass bookends;
- * everything else is the owner's library, arranged the way real shelves
- * end up: runs of a set, a row of mixed cloth, a few jackets, paperbacks,
- * archive boxes, a stack lying flat, and the odd object.
+ * shelf holds the four portfolio volumes in a run of other books; everything
+ * else is the owner's library, arranged the way real shelves end up after
+ * years: runs of a set, a row of mixed cloth, a few jackets, paperbacks,
+ * archive boxes, a stack lying flat, a book leaning into a gap, and the odd
+ * object.
+ *
+ * Every book gets an id ("bay/row/n") and can be given a title, author,
+ * size or binding in js/content/library-books.js.
  */
 function fillShelves(group, designs, allBays, brass) {
   const rand = seededRandom(5);
   const slots = {};
+  const catalogue = [];
   const { rows, counter } = CASE;
   const spineZ = -1.0;
 
@@ -404,8 +410,27 @@ function fillShelves(group, designs, allBays, brass) {
       } else {
         items = collection(rand, w - 0.6, Math.min(clear - 1.5, 31), group, brass, y, spineZ);
       }
+      items = catalogueRow(items, `${b.index}/${ri}`, rand);
       const row = buildRow({ items, x0: b.x0 + 0.3, y, z: spineZ, seed: Math.floor(rand() * 1e6), ppc });
       group.add(row.group);
+      for (const book of row.books) {
+        catalogue.push({
+          id: book.id,
+          shelf: `${b.index}/${ri}`,
+          x: +book.cx.toFixed(1),
+          style: book.style,
+          T: book.T,
+          H: book.H,
+          D: +book.D.toFixed(1),
+          color: book.color,
+          layout: book.layout ?? null,
+          title: book.title ?? null,
+          author: book.author ?? null,
+          lean: book.rz ?? 0,
+          lying: !!book.lying,
+          interaction: book.interaction ?? null,
+        });
+      }
       if (isCentre && y === 0) {
         for (const id of Object.keys(designs)) {
           const { T, H, W } = designs[id].dims;
@@ -414,43 +439,94 @@ function fillShelves(group, designs, allBays, brass) {
       }
     });
   }
-  return slots;
+  return { slots, catalogue };
 }
 
-/** The main shelf: a run of books, then the series between bookends, then a stack and a vessel. */
+/**
+ * Gives every book on a row its id, finishes its description (how its
+ * spine is set, whether light has faded it) and applies the owner's
+ * overrides and additions from library-books.js.
+ */
+function catalogueRow(items, shelf, rand) {
+  const out = [];
+  let n = 0;
+  const name = (book) => {
+    book.id = `${shelf}/${n++}`;
+    dress(book, rand);
+    const o = BOOK_OVERRIDES[book.id];
+    if (o) Object.assign(book, o);
+    return book;
+  };
+  for (const item of items) {
+    if (item.book) {
+      const book = name(item);
+      if (!book.hidden) out.push(book);
+      for (const add of ADDED_BOOKS.filter((a) => a.after === book.id)) {
+        out.push(dress({ book: true, id: `${book.id}+`, ...add }, rand));
+      }
+    } else if (item.stack) {
+      item.stack = item.stack.map((b) => name({ ...b })).filter((b) => !b.hidden);
+      if (item.stack.length) out.push(item);
+    } else {
+      out.push(item);
+    }
+  }
+  return out;
+}
+
+/** Decides, once, how a book's spine is set, unless it has been told. */
+function dress(book, rand) {
+  const r = rand();
+  if (!book.layout) {
+    if (book.style === 'cloth' || book.style === 'quarter') book.layout = r < 0.56 ? 'lettered' : r < 0.78 ? 'label' : 'plain';
+    else if (book.style === 'jacket') book.layout = r < 0.3 ? 'band' : r < 0.55 ? 'accent' : 'lettered';
+    else if (book.style === 'paperback') book.layout = r < 0.45 ? 'band' : 'lettered';
+  }
+  if (!book.finish && (book.style === 'cloth' || book.style === 'quarter')) {
+    const f = rand();
+    book.finish = f < 0.55 ? 'foil' : f < 0.85 ? 'ink' : 'blind';
+  }
+  if (book.faded == null && book.style !== 'paperback' && book.style !== 'archive') book.faded = rand() < 0.22 ? +(0.06 + rand() * 0.12).toFixed(2) : 0;
+  if (book.toned == null) book.toned = book.style === 'leather' || rand() < 0.25;
+  if (book.style === 'quarter' && !book.cover) book.cover = rand() < 0.5 ? PALETTE.stone : PALETTE.sand;
+  return book;
+}
+
+/** The main shelf: a run of books with the four volumes in it, a stack and a stone. */
 function mainShelf(designs, group, brass, y, z) {
   const P = PALETTE;
   const items = [
-    B(2.7, 24.8, 'cloth', P.ink), B(3.0, 22.6, 'leather', '#6b4a30'), B(2.3, 23.6, 'cloth', P.olive),
-    B(2.0, 21.2, 'jacket', P.sand, { accent: P.oxblood }),
-    B(2.4, 23.4, 'cloth', P.slate), B(3.2, 24.6, 'cloth', P.stone), B(2.1, 21.8, 'jacket', P.charcoal, { accent: P.terracotta }),
-    B(3.6, 25.8, 'leather', '#5a3a28'), B(2.6, 23.2, 'cloth', P.sage), B(1.8, 20.6, 'paperback', P.ochre, { accent: P.ink }),
+    B(2.7, 24.8, 'cloth', P.ink, { layout: 'lettered' }), B(3.0, 22.6, 'quarter', P.walnut, { cover: P.stone }), B(2.3, 23.6, 'cloth', P.olive, { layout: 'plain' }),
+    B(2.0, 21.2, 'jacket', P.sand, { accent: P.oxblood, layout: 'band' }),
+    B(2.4, 23.4, 'cloth', P.slate, { layout: 'label' }), B(3.2, 24.6, 'cloth', P.stone), B(2.1, 21.8, 'jacket', P.charcoal, { accent: P.terracotta, layout: 'accent' }),
+    B(3.6, 25.8, 'leather', '#5a3a28', { bands: 5 }), B(2.6, 23.2, 'cloth', P.sage, { finish: 'ink' }), B(1.8, 20.6, 'paperback', P.ochre, { layout: 'lettered' }),
     B(2.9, 24.0, 'set', P.forest, { n: 1 }), B(2.9, 24.0, 'set', P.forest, { n: 2 }), B(2.9, 24.0, 'set', P.forest, { n: 3 }),
-    B(2.2, 22.4, 'cloth', P.tan),
+    B(2.2, 22.4, 'cloth', P.tan, { layout: 'plain' }),
   ];
   // The four volumes stand in the run like any other books on the shelf:
   // no gap, no bookends of their own. The run carries on after them and is
   // held by a single bookend further along.
   for (const id of Object.keys(designs)) items.push({ slot: id, width: designs[id].dims.T + 0.14 });
   items.push(
-    B(2.5, 23.6, 'cloth', P.stone),
-    B(3.1, 24.4, 'cloth', P.olive),
-    B(2.0, 21.4, 'jacket', P.ivory, { accent: P.ink }),
+    B(2.5, 23.6, 'cloth', P.stone, { finish: 'ink' }),
+    B(3.1, 24.4, 'cloth', P.olive, { layout: 'label' }),
+    B(2.0, 21.4, 'jacket', P.ivory, { accent: P.ink, layout: 'accent' }),
     B(2.7, 24.0, 'cloth', P.slate),
-    B(2.3, 22.6, 'cloth', P.sage),
-    B(1.7, 20.8, 'paperback', P.terracotta, { accent: P.sand }),
+    B(2.3, 22.6, 'cloth', P.sage, { layout: 'plain' }),
+    B(1.7, 20.8, 'paperback', P.terracotta, { accent: P.sand, layout: 'band' }),
   );
   items.push({ object: (x) => bookend(group, brass, x + 0.3, y, z, -1) });
   items.push({ space: 5 });
   items.push({
     stack: [
-      { T: 3.0, H: 27, D: 20, style: 'cloth', color: P.charcoal },
-      { T: 2.4, H: 24.5, D: 18, style: 'cloth', color: P.stone },
-      { T: 2.0, H: 22, D: 16, style: 'jacket', color: P.sand, accent: P.oxblood },
+      { T: 3.0, H: 27, D: 20, style: 'cloth', color: P.charcoal, layout: 'lettered' },
+      { T: 2.4, H: 24.5, D: 18, style: 'cloth', color: P.stone, layout: 'plain' },
+      { T: 2.0, H: 22, D: 16, style: 'jacket', color: P.sand, accent: P.oxblood, layout: 'band' },
     ],
     rot: 0.03,
   });
-  items.push({ object: (x) => vessel(group, x - 14.5, y + 7.4, z - 9, 0) && 0 });
+  // A smooth stone on the stack: weight and a natural form among the books.
+  items.push({ object: (x) => stone(group, x - 13.5, y + 7.4, z - 10, 8.5) && 0 });
   return items;
 }
 
@@ -476,62 +552,82 @@ function collection(rand, width, maxH, group, brass, y, z) {
     items.push(item);
     used += dw;
   };
-  const clothColours = [P.slate, P.stone, P.sage, P.olive, P.ink, P.oxblood, P.tan, P.sand, P.charcoal, P.mist, P.forest];
+  const clothColours = [P.slate, P.stone, P.sage, P.olive, P.ink, P.oxblood, P.tan, P.sand, P.charcoal, P.mist, P.forest, P.claret, P.walnut];
   let guard = 0;
+  let last = null; // last standing book pushed, so a gap can make it lean
 
   while (used < width - 3 && guard++ < 200) {
     const r = rand();
-    if (r < 0.2) {
+    if (r < 0.16) {
       // A numbered set: same colour and height.
       const n = 3 + Math.floor(rand() * 6);
       const T = t(2.4, 3.6);
       const H = h(22, 27);
-      const color = pick([P.forest, P.ink, P.oxblood, P.olive, P.slate, P.tan]);
-      for (let i = 1; i <= n && fits(T + 0.15); i++) push(B(T, H, 'set', color, { n: i }), T + 0.15);
-    } else if (r < 0.5) {
+      const color = pick([P.forest, P.ink, P.oxblood, P.olive, P.slate, P.tan, P.claret]);
+      const labelColor = rand() > 0.5 ? undefined : pick([P.charcoal, P.oxblood, P.forest]);
+      for (let i = 1; i <= n && fits(T + 0.15); i++) push((last = B(T, H, 'set', color, { n: i, labelColor })), T + 0.15);
+    } else if (r < 0.48) {
+      // Mixed hardbacks: mostly cloth, now and then a leather or quarter binding.
       const n = 3 + Math.floor(rand() * 7);
       for (let i = 0; i < n; i++) {
         const T = t(1.6, 4.0);
         if (!fits(T + 0.15)) break;
-        push(B(T, h(19, 27), pick(['cloth', 'cloth', 'leather']), pick(clothColours)), T + 0.15);
+        const style = pick(['cloth', 'cloth', 'cloth', 'quarter', 'leather']);
+        push((last = B(T, h(19, 27.5), style, style === 'leather' ? pick([P.walnut, '#5a3a28', P.oxblood, P.charcoal]) : pick(clothColours))), T + 0.15);
       }
-    } else if (r < 0.68) {
+    } else if (r < 0.66) {
       const n = 2 + Math.floor(rand() * 5);
       for (let i = 0; i < n; i++) {
         const T = t(2.0, 4.4);
         if (!fits(T + 0.15)) break;
-        push(B(T, h(21, 26), 'jacket', pick([P.ivory, P.sand, P.stone, P.charcoal, P.slate, P.terracotta]), { accent: pick([P.terracotta, P.ink, P.forest, P.ochre, P.oxblood]) }), T + 0.15);
+        push((last = B(T, h(21, 26), 'jacket', pick([P.ivory, P.sand, P.stone, P.charcoal, P.slate, P.terracotta, P.mist]), { accent: pick([P.terracotta, P.ink, P.forest, P.ochre, P.oxblood]) })), T + 0.15);
       }
-    } else if (r < 0.77) {
+    } else if (r < 0.76) {
       const n = 4 + Math.floor(rand() * 6);
       const H = h(17.5, 19.5);
       for (let i = 0; i < n; i++) {
         const T = t(1.0, 2.2);
         if (!fits(T + 0.12)) break;
-        push(B(T, H + rand() * 0.6, 'paperback', pick([P.ivory, P.ochre, P.terracotta, P.slate, P.sage]), { accent: pick([P.terracotta, P.ink, P.forest]) }), T + 0.12);
+        push((last = B(T, H + rand() * 0.6, 'paperback', pick([P.ivory, P.ochre, P.terracotta, P.slate, P.sage, P.mist]), { accent: pick([P.terracotta, P.ink, P.forest]) })), T + 0.12);
       }
-    } else if (r < 0.84 && maxH > 27) {
+    } else if (r < 0.83 && maxH > 27) {
       const n = 1 + Math.floor(rand() * 3);
       const color = pick([P.stone, P.slate, P.sand]);
       for (let i = 0; i < n; i++) {
         if (!fits(9.6)) break;
         push(B(9.2, Math.min(maxH, 27.5), 'archive', color, { D: 25, n: String.fromCharCode(65 + Math.floor(rand() * 20)) + ' ' + (1 + Math.floor(rand() * 9)) }), 9.4);
       }
-    } else if (r < 0.92) {
+      last = null;
+    } else if (r < 0.91) {
       const W = h(22, 28);
       if (!fits(W + 1)) break;
       const n = 2 + Math.floor(rand() * 3);
-      const stack = Array.from({ length: n }, (_, i) => ({ T: t(2, 3.6), H: W - i * (rand() * 2), D: W * 0.72, style: pick(['cloth', 'jacket', 'cloth']), color: pick(clothColours) }));
+      const stack = Array.from({ length: n }, (_, i) => ({ T: t(2, 3.6), H: W - i * (rand() * 2), D: W * 0.72, style: pick(['cloth', 'jacket', 'cloth']), color: pick(clothColours), accent: pick([P.ink, P.oxblood, P.ochre]) }));
       push({ stack, rot: (rand() - 0.5) * 0.1 }, W + 0.6);
-      if (rand() > 0.5 && fits(6)) {
+      last = null;
+      if (rand() > 0.6 && fits(6)) {
         const top = stack.reduce((s, b) => s + b.T, 0);
         push({ object: (x) => (vessel(group, x - W / 2 - 0.6, y + top, z - 9, Math.floor(rand() * 3)), 0) }, 0);
       }
     } else {
-      // A gap, closed by a bookend.
-      if (!fits(8)) break;
-      push({ object: (x) => bookend(group, brass, x + 0.3, y, z, -1) }, 0.6);
-      push({ space: 5 + rand() * 6 }, 5);
+      // A gap. Either a bookend holds the run, or the last book has slipped
+      // and leans into the gap against its neighbour.
+      if (!fits(9)) break;
+      if (last && last.style !== 'archive' && rand() < 0.55) {
+        const T = t(1.8, 3.2);
+        const H = h(20, 26);
+        const lean = 0.12 + rand() * 0.16;
+        // The width it takes: the kick-out at its foot plus its own thickness.
+        const foot = (last.H < H * Math.cos(lean) ? last.H * Math.tan(lean) : H * Math.sin(lean)) + T * Math.cos(lean) + 0.1;
+        if (!fits(foot + 3)) break;
+        push(B(T, H, pick(['cloth', 'cloth', 'jacket']), pick(clothColours), { lean, accent: pick([P.ink, P.ochre]) }), foot);
+        const gap = 3 + rand() * 6;
+        push({ space: Math.min(gap, width - used) }, Math.min(gap, width - used));
+      } else {
+        push({ object: (x) => bookend(group, brass, x + 0.3, y, z, -1) }, 0.6);
+        push({ space: 5 + rand() * 6 }, 5);
+      }
+      last = null;
     }
   }
   return items;
@@ -558,21 +654,126 @@ function bookend(group, brass, x, y, z, facing) {
   return 0.6;
 }
 
+/* ------------------------------------------------------------------------ */
+
+/**
+ * Glazed stoneware: one shared texture with the things that make a glaze
+ * read as fired clay rather than paint (a speckled body, glaze pooling
+ * darker towards the foot, an unglazed foot ring).
+ */
+let ceramicMaps = null;
+function ceramic() {
+  if (ceramicMaps) return ceramicMaps;
+  const W = 256;
+  const H = 256;
+  const { fbm } = makeNoise(31);
+  const rand = seededRandom(77);
+  const color = canvas(W, H);
+  const rough = canvas(W, H);
+  const ctx = color.getContext('2d');
+  const rctx = rough.getContext('2d');
+  const img = ctx.createImageData(W, H);
+  const rimg = rctx.createImageData(W, H);
+  for (let y = 0; y < H; y++) {
+    const v = y / H; // 0 = foot (LatheGeometry v runs bottom → top)
+    for (let x = 0; x < W; x++) {
+      const n = fbm(x / 26, y / 9, 256 / 26, 256 / 9, 4);
+      let tone = 0.94 + (n - 0.5) * 0.12;
+      let r = 0.6;
+      if (v > 0.93) {
+        // Unglazed foot: drier, warmer clay.
+        tone *= 0.86;
+        r = 0.92;
+      } else if (v > 0.8) tone *= 0.94; // glaze pooling near the foot
+      const i = ((H - 1 - y) * W + x) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.round(255 * Math.min(1, tone));
+      img.data[i + 3] = 255;
+      rimg.data[i] = 0;
+      rimg.data[i + 1] = Math.round(255 * (r + (n - 0.5) * 0.12));
+      rimg.data[i + 2] = 0;
+      rimg.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  rctx.putImageData(rimg, 0, 0);
+  // Iron speckles in the clay body show through the glaze.
+  for (let i = 0; i < 900; i++) {
+    ctx.fillStyle = `rgba(70,50,35,${0.2 + rand() * 0.4})`;
+    ctx.fillRect(rand() * W, rand() * H, 1 + rand(), 1 + rand());
+  }
+  ceramicMaps = { map: dataTexture(color), roughnessMap: dataTexture(rough, { srgb: false }) };
+  return ceramicMaps;
+}
+
 const VESSELS = [
-  // Stoneware bottle.
-  { colour: '#e2dbcd', profile: [[0, 0], [2.6, 0], [3.1, 0.4], [3.6, 2.0], [3.7, 4.2], [3.2, 6.6], [2.2, 8.0], [1.9, 9.0], [2.1, 9.4], [1.7, 9.4], [1.5, 8.6], [0, 8.6]] },
-  // Low bowl, dark glaze.
-  { colour: '#3b3a36', profile: [[0, 0], [3.2, 0], [4.6, 0.6], [6.0, 2.2], [6.6, 4.0], [6.3, 4.1], [5.6, 2.6], [4.2, 1.3], [0, 1.0]] },
+  // Stoneware bottle, oatmeal glaze.
+  { colour: '#d9cfbd', profile: [[0, 0], [2.4, 0], [2.6, 0.25], [3.1, 0.6], [3.6, 2.0], [3.75, 4.2], [3.3, 6.6], [2.3, 8.0], [1.95, 8.9], [2.1, 9.3], [1.9, 9.45], [1.6, 9.2], [1.5, 8.6], [0, 8.5]] },
+  // Low bowl, dark tenmoku glaze.
+  { colour: '#4a4038', profile: [[0, 0], [2.6, 0], [2.8, 0.35], [3.4, 0.6], [4.8, 1.1], [6.0, 2.4], [6.6, 4.0], [6.45, 4.15], [6.2, 4.0], [5.6, 2.7], [4.2, 1.5], [0, 1.15]] },
   // Tall cylinder vase, celadon.
-  { colour: '#a9b4a2', profile: [[0, 0], [3.0, 0], [3.2, 0.3], [3.3, 14], [3.0, 14.2], [2.8, 13.9], [0, 13.6]] },
+  { colour: '#a7b2a0', profile: [[0, 0], [2.7, 0], [2.9, 0.25], [3.25, 0.6], [3.35, 13.6], [3.1, 14.1], [2.85, 13.85], [2.75, 13.2], [0, 13.0]] },
 ];
 
 function vessel(group, x, y, z, kind = 0) {
   const v = VESSELS[kind % VESSELS.length];
-  const geo = new THREE.LatheGeometry(v.profile.map(([px, py]) => new THREE.Vector2(px, py)), 40);
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: v.colour, roughness: kind === 1 ? 0.35 : 0.7, metalness: 0 }));
+  const geo = new THREE.LatheGeometry(v.profile.map(([px, py]) => new THREE.Vector2(px, py)), 48);
+  const { map, roughnessMap } = ceramic();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: v.colour, map, roughnessMap, roughness: kind === 1 ? 0.6 : 0.85, metalness: 0 }));
   m.position.set(x + 4, y, z);
+  m.rotation.y = x * 0.37;
   m.castShadow = m.receiveShadow = true;
   group.add(m);
   return 9;
+}
+
+/**
+ * A smooth river stone: an ellipsoid pushed in and out by low-frequency
+ * noise so it is never quite symmetrical, flattened underneath where it
+ * rests, in a fine-grained grey with faint mineral banding.
+ */
+function stone(group, x, y, z, size = 7) {
+  const geo = new THREE.SphereGeometry(1, 64, 40);
+  const { noise2, fbm } = makeNoise(53);
+  const pos = geo.attributes.position;
+  const v = new THREE.Vector3();
+  let minY = Infinity;
+  for (let i = 0; i < pos.count; i++) {
+    v.fromBufferAttribute(pos, i);
+    const a = Math.atan2(v.z, v.x);
+    const n = noise2(a * 1.3 + 4, v.y * 1.6 + 4, 1e6, 1e6) - 0.5;
+    v.multiplyScalar(1 + n * 0.16);
+    v.set(v.x * size * 0.5, v.y * size * 0.24, v.z * size * 0.36);
+    if (v.y < -size * 0.15) v.y = -size * 0.15 + (v.y + size * 0.15) * 0.25; // the flat it rests on
+    minY = Math.min(minY, v.y);
+    pos.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  // Faint banding and speckle in the stone itself.
+  const W = 256;
+  const c = canvas(W, W / 2);
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(W, W / 2);
+  for (let yy = 0; yy < W / 2; yy++) {
+    for (let xx = 0; xx < W; xx++) {
+      const n = fbm(xx / 32, yy / 16, W / 32, 8, 4);
+      const band = Math.sin(yy * 0.22 + n * 6) * 0.5 + 0.5;
+      const t = 0.82 + (n - 0.5) * 0.22 + band * 0.05;
+      const i = (yy * W + xx) * 4;
+      img.data[i] = img.data[i + 1] = img.data[i + 2] = Math.round(255 * Math.min(1, t));
+      img.data[i + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const rand = seededRandom(9);
+  for (let i = 0; i < 1400; i++) {
+    ctx.fillStyle = rand() > 0.5 ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.12)';
+    ctx.fillRect(rand() * W, rand() * (W / 2), 1, 1);
+  }
+  const mat = new THREE.MeshStandardMaterial({ color: '#b3aa9c', map: dataTexture(c), roughness: 0.7, metalness: 0 });
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x, y - minY, z);
+  m.rotation.set(0, 0.5, 0.04);
+  m.castShadow = m.receiveShadow = true;
+  group.add(m);
+  return size;
 }
