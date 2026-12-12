@@ -164,3 +164,36 @@ body.is-lamp-on .stage .page :is(button, a, [role="button"]) { cursor: pointer; 
   border-radius: 3px;
 }
 .lamp-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
+
+/* The held lamp's two controls (switch, put it back), by the reader's bar. */
+.lamp-controls.reader-ui { left: auto; right: 18px; transform: none; z-index: 11; }
+.lamp-controls[hidden] { display: none; }
+.lamp-controls__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+.lamp-controls__btn:hover { background: rgba(233, 224, 207, 0.1); }
+.lamp-controls__btn kbd {
+  padding: 0 4px;
+  border: 1px solid rgba(195, 160, 97, 0.55);
+  border-radius: 2px;
+  font: 500 10px/1.5 var(--mono);
+  letter-spacing: 0;
+  color: var(--brass);
+}
+/* On a narrow screen there is no room beside the bar: sit just above it. */
+@media (max-width: 760px) {
+  .lamp-controls.reader-ui { right: auto; left: 50%; transform: translateX(-50%); bottom: calc(var(--footer-h) + 58px); }
+  .lamp-controls__btn kbd { display: none; }
+}

@@ -16,11 +16,12 @@ import { prefersReducedMotion } from '../../core/math.js';
  *
  *   resting ──pick up──▶ picking ──▶ held (off / on) ──put down──▶ returning ──▶ resting
  *
- * Controls are the lamp itself: click it (or press F) to pick it up and
- * switch it on; F, or a click on its switch, turns the light off and on; Q,
- * or a click anywhere else on the lamp or hand, puts it back. While it is
- * held it points wherever the pointer is on the pages (or a finger drags,
- * or W A S D steer it).
+ * Picking it up is done on the lamp itself: click it (or press F). Once it
+ * is in the hand, the hand and lamp take no input at all, so the pointer
+ * can aim anywhere on the pages, over the glove included; F switches the
+ * light, Q puts it back, and two small controls by the reader's bar do the
+ * same for a mouse or a finger. While held it points wherever the pointer
+ * is on the pages (or a finger drags, or W A S D steer it).
  *
  * Rendering: the HTML pages lie over the WebGL canvas, so anything in front
  * of the book would be hidden by them. The hand and lamp are therefore drawn
@@ -29,12 +30,20 @@ import { prefersReducedMotion } from '../../core/math.js';
  * goes behind the book where it should, and a shadow-catching sheet on the
  * page plane lets the hand cast its shadow onto the paper.
  *
- * The beam is a line from the lens along the lamp's axis; where it meets
- * the page it makes an ellipse (narrow head-on, longer when the light rakes
- * across), and that ellipse, in page pixels, is what ink.js shows the
- * hidden writing through.
+ * The beam is a line from the lens along the lamp's axis. Where it meets
+ * the paper it lights a pool of a fixed size (BEAM_R), round, only a little
+ * longer where the light rakes across; the same circle, in page pixels,
+ * is both the glow drawn on each page and the opening ink.js shows the
+ * hidden writing through, so what is lit and what is legible never part.
+ * (A true cone from a lamp held low on the right would smear into a long
+ * streak towards the far corner of the book.)
  */
-const HALF_ANGLE = THREE.MathUtils.degToRad(9.5);
+/** Radius of the lit pool on the paper, as a share of the page height. */
+const BEAM_R = 0.085;
+/** How much longer than wide the pool may grow when the light rakes across. */
+const MAX_STRETCH = 1.16;
+/** How far in front of the paper the held lamp's grip stays, at least (cm). */
+const HAND_CLEARANCE = LENS_Y + 4.5; // the lamp's whole length, and some
 const PICK_S = 1.25;
 const RETURN_S = 1.05;
 const LEAVE_S = 0.4;
@@ -236,6 +245,26 @@ export class UvLamp {
     help.className = 'visually-hidden';
     help.textContent = 'An ultraviolet lamp for reading invisible ink in this book. F picks it up and switches it on or off, W A S D aim it, Q puts it back.';
     stageEl.append(this.button, help);
+
+    // While the lamp is held: its switch and "put it back", as two quiet
+    // controls by the reader's bar. They are the way to do either with a
+    // mouse or a finger, since the held lamp itself takes no input.
+    const controls = (this.controls = document.createElement('div'));
+    controls.className = 'lamp-controls reader-ui';
+    controls.hidden = true;
+    controls.innerHTML = `
+      <button type="button" class="lamp-controls__btn" data-lamp-do="toggle"><span>Light off</span> <kbd>F</kbd></button>
+      <button type="button" class="lamp-controls__btn" data-lamp-do="return">Return lamp <kbd>Q</kbd></button>`;
+    controls.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-lamp-do]');
+      if (!b) return;
+      e.stopPropagation();
+      if (b.dataset.lampDo === 'toggle') this.toggle();
+      else this.putDown();
+    });
+    // A press here is not a touch on the page (no aiming, no page turn).
+    controls.addEventListener('pointerdown', (e) => e.stopPropagation());
+    stageEl.appendChild(controls);
   }
 
   #resize() {
@@ -276,6 +305,7 @@ export class UvLamp {
     this.anim = { kind: 'leave', t: 0, dur: prefersReducedMotion() ? 0.01 : LEAVE_S, from: this.#currentPose() };
     this.renderer.domElement.classList.remove('is-visible');
     this.button.hidden = true;
+    this.controls.hidden = true;
     this.hint.classList.remove('is-shown');
     this.#unbindInput();
     this.#watchFocus(false);
@@ -328,7 +358,7 @@ export class UvLamp {
     document.body.classList.remove('is-holding-lamp');
     const reader = this.app.hooks.reader?.current;
     if (reader) hideInk(reader.spread);
-    this.#spot(null);
+    this.#spot([], null);
     this.book = null;
   }
 
@@ -375,10 +405,20 @@ export class UvLamp {
       this.context.announce?.(on ? 'The ultraviolet lamp is on. Writing in invisible ink shows where it shines.' : 'The lamp is off.');
     }
     document.body.classList.toggle('is-lamp-on', on);
+    this.#syncControls();
     this.app.loop.invalidate();
   }
 
+  #syncControls() {
+    const show = this.state === 'held';
+    if (this.controls.hidden === show) this.controls.hidden = !show;
+    const label = this.controls.querySelector('[data-lamp-do="toggle"] span');
+    const text = this.on ? 'Light off' : 'Light on';
+    if (label.textContent !== text) label.textContent = text;
+  }
+
   #syncButton() {
+    this.#syncControls();
     const label = {
       resting: 'Ultraviolet lamp: pick it up and switch it on (F)',
       held: 'Put the ultraviolet lamp back (Q). F switches it on and off.',
@@ -401,6 +441,10 @@ export class UvLamp {
     const inv = new THREE.Matrix4().copy(book.root.matrixWorld).invert();
     const boardPos = new THREE.Vector3().setFromMatrixPosition(board.matrixWorld).applyMatrix4(inv);
     const zMid = boardPos.z;
+    // The lamp lies or stands in front of the paper's surface (z = 0.03),
+    // never level with the boards behind it: the hand that reaches for it
+    // must stay on the visitor's side of the pages all the way.
+    const zFront = Math.max(zMid, 0.03) + 1.7;
 
     // How much room is there to the right of the book?
     const reading = this.app.controller.reading;
@@ -420,13 +464,13 @@ export class UvLamp {
       const x = new THREE.Vector3(0.6, 0, -0.8);
       const y = new THREE.Vector3(0, 1, 0);
       basis.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y));
-      p.set(W + 2.75, -H / 2 + 8.4, zMid);
+      p.set(W + 4.4, -H / 2 + 8.4, zFront);
     } else {
       // Lying along the foot of the page in view, head towards the spine.
       const x = new THREE.Vector3(0, onLeft ? -1 : 1, 0);
       const y = new THREE.Vector3(onLeft ? 1 : -1, 0, 0);
       basis.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y));
-      p.set(onLeft ? -(W - 7.2) : W - 7.2, -H / 2 - 2.7, zMid);
+      p.set(onLeft ? -(W - 7.2) : W - 7.2, -H / 2 - 3.4, zFront);
     }
     q.setFromRotationMatrix(basis);
     this.restLocal = { p, q };
@@ -441,13 +485,13 @@ export class UvLamp {
       const from = W - 0.25;
       const to = bandPos.x - 1.3;
       strap.scale.set(to - from + 0.3, 1, 1);
-      strap.position.set((from + to) / 2, bandPos.y, zMid);
+      strap.position.set((from + to) / 2, bandPos.y, bandPos.z);
       strap.rotation.set(0, 0, 0);
     } else {
       const from = -H / 2 + 0.25;
       const to = bandPos.y + 1.3;
       strap.scale.set(from - to + 0.3, 1, 1);
-      strap.position.set(bandPos.x, (from + to) / 2, zMid);
+      strap.position.set(bandPos.x, (from + to) / 2, bandPos.z);
       strap.rotation.set(0, 0, Math.PI / 2);
     }
 
@@ -480,15 +524,35 @@ export class UvLamp {
     const narrow = cam.aspect < 1;
     const d = narrow ? Math.min(56, this.app.controller.reading.distance * 0.9) : Math.min(44, Math.max(30, this.app.controller.reading.distance * 0.8));
     const tanY = Math.tan(THREE.MathUtils.degToRad(cam.fov / 2));
-    const ax = (narrow ? 0.72 : 0.66) * d * tanY * cam.aspect;
-    const ay = -(narrow ? 0.6 : 0.7) * d * tanY;
+    // Low at the right edge: on a narrow screen the grip sits partly beyond
+    // it, so the lamp reaches in from the corner rather than across the page.
+    const ax = (narrow ? 1.08 : 0.94) * d * tanY * cam.aspect;
+    const ay = -(narrow ? 0.94 : 0.96) * d * tanY;
     out.set(ax, ay, -d);
     // The hand follows the aim a little (the arm moves, not only the wrist).
     if (this.aimLocalCam) {
-      out.x += THREE.MathUtils.clamp(this.aimLocalCam.x - ax * 0.3, -12, 12) * 0.12;
-      out.y += THREE.MathUtils.clamp(this.aimLocalCam.y - ay * 0.3, -12, 12) * 0.1;
+      out.x += THREE.MathUtils.clamp(this.aimLocalCam.x - ax * 0.3, -12, 12) * 0.08;
+      out.y += THREE.MathUtils.clamp(this.aimLocalCam.y - ay * 0.3, -12, 12) * 0.07;
     }
-    return out.applyMatrix4(cam.matrixWorld);
+    out.applyMatrix4(cam.matrixWorld);
+    return this.#inFront(out, HAND_CLEARANCE);
+  }
+
+  /**
+   * Keeps a point at least `clear` cm on the visitor's side of the paper.
+   * The reading pose tilts the book towards the eye, so low on the right the
+   * paper comes nearer than a fixed distance from the camera: a lamp held
+   * there would be behind the page. The point slides along the line of
+   * sight towards the eye, so it stays where it was on screen.
+   */
+  #inFront(world, clear) {
+    const m = this.book.root.matrixWorld;
+    const inv = new THREE.Matrix4().copy(m).invert();
+    const p = world.clone().applyMatrix4(inv);
+    if (p.z >= clear) return world;
+    const c = this.camera.getWorldPosition(new THREE.Vector3()).applyMatrix4(inv);
+    const s = (clear - c.z) / (p.z - c.z);
+    return world.copy(c.lerp(p, s).applyMatrix4(m));
   }
 
   /** Lamp pointing at the aim target, back of the hand up. */
@@ -523,6 +587,7 @@ export class UvLamp {
     p.y -= 16;
     p.z += 9;
     p.applyMatrix4(cam.matrixWorld);
+    this.#inFront(p, HAND_CLEARANCE); // it comes in from the visitor's side
     const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion), -0.5);
     return { p, q: tilt.multiply(pose.q.clone()) };
   }
@@ -540,6 +605,10 @@ export class UvLamp {
     this.anchor.matrix.copy(this.book.root.matrixWorld);
     this.anchor.matrixWorldNeedsUpdate = true;
     for (const o of this.occluders.children) o.matrix.copy(o.userData.src.matrixWorld);
+    // The book hides the lamp only where it really is behind it, which is
+    // never once the hand is on it: everything the hand carries is between
+    // the eye and the paper, so nothing of it may be cut by the pages.
+    this.occluders.visible = this.state === 'resting';
     this.camera.updateMatrixWorld();
 
     let busy = false;
@@ -716,7 +785,7 @@ export class UvLamp {
     this.uvLight.intensity = 0;
     if (!lit || !reader) {
       if (reader) hideInk(reader.spread);
-      this.#spot(null);
+      this.#spot([], null);
       this.dwell.clear();
       return;
     }
@@ -733,8 +802,11 @@ export class UvLamp {
     const t = (0.03 - L.z) / D.z;
     const hit = L.clone().addScaledVector(D, t);
 
-    // The cone, drawn from the lens to the paper.
-    const r = t * Math.tan(HALF_ANGLE);
+    // The pool of light: a fixed size on the paper, round, a little longer
+    // along the direction the light comes from when it rakes across.
+    const r = BEAM_R * this.book.page.height;
+    const cos = Math.abs(D.z);
+    const stretch = Math.min(MAX_STRETCH, 1 + (1 / cos - 1) * 0.22);
     const hitWorld = hit.clone().applyMatrix4(this.book.root.matrixWorld);
     const len = lens.distanceTo(hitWorld);
     this.beam.visible = true;
@@ -746,16 +818,15 @@ export class UvLamp {
     if (reader.turning) {
       // The writing is never shown on a moving sheet.
       hideInk(reader.spread);
-      this.#spot(null);
+      this.#spot([], null);
       return;
     }
     const scale = reader.scale; // cm per CSS pixel
     const spreadW = reader.pageW * 2 + reader.gutter;
-    const cos = Math.abs(D.z);
     const beam = {
       x: hit.x / scale + spreadW / 2,
       y: 380 - hit.y / scale,
-      rx: r / cos / scale,
+      rx: (r * stretch) / scale,
       ry: r / scale,
       angle: Math.atan2(-D.y, D.x),
       power: this.power,
@@ -765,31 +836,41 @@ export class UvLamp {
       const page = slot.firstElementChild;
       if (page) pages.push({ page, left: slot.offsetLeft });
     }
-    this.#spot(reader.spread, beam);
+    this.#spot(pages, beam);
     const seen = lightInk(pages, beam);
     this.#noticeInk(seen);
   }
 
-  /** The light on the paper itself, on every page (ink.js adds the writing). */
-  #spot(spread, beam) {
-    let el = this.spotEl;
-    if (!beam) {
-      if (el) el.style.display = 'none';
-      return;
-    }
-    if (!el) {
-      el = this.spotEl = document.createElement('div');
-      el.className = 'uv-spot';
-      el.setAttribute('aria-hidden', 'true');
-    }
-    if (el.parentElement !== spread) spread.appendChild(el);
-    el.style.display = 'block';
+  /**
+   * The light on the paper itself, drawn inside each visible page (ink.js
+   * adds the writing). Inside the page it lies in the page's own plane, is
+   * cut off by the page's edge like real light, and shares the ink's
+   * coordinates exactly; a single layer over the spread, as before, was
+   * sorted against the 3D pages and lost pieces of itself to them.
+   */
+  #spot(pages, beam) {
+    const pools = (this.pools ??= new Set());
+    for (const el of pools) if (!beam || !pages.some((p) => p.page === el.parentElement)) el.style.display = 'none';
+    if (!beam) return;
     const w = 3.4 * beam.rx;
     const h = 3.4 * beam.ry;
-    el.style.width = `${w.toFixed(1)}px`;
-    el.style.height = `${h.toFixed(1)}px`;
-    el.style.opacity = beam.power.toFixed(3);
-    el.style.transform = `translate(${beam.x.toFixed(1)}px,${beam.y.toFixed(1)}px) rotate(${beam.angle.toFixed(4)}rad) translate(${(-w / 2).toFixed(1)}px,${(-h / 2).toFixed(1)}px)`;
+    for (const { page, left } of pages) {
+      let el = page.querySelector(':scope > .uv-glow');
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'uv-glow';
+        el.setAttribute('aria-hidden', 'true');
+        el.innerHTML = '<div class="uv-glow__pool"></div>';
+        page.appendChild(el);
+      }
+      pools.add(el);
+      el.style.display = 'block';
+      const pool = el.firstElementChild;
+      pool.style.width = `${w.toFixed(1)}px`;
+      pool.style.height = `${h.toFixed(1)}px`;
+      pool.style.opacity = beam.power.toFixed(3);
+      pool.style.transform = `translate(${(beam.x - left).toFixed(1)}px,${beam.y.toFixed(1)}px) rotate(${beam.angle.toFixed(4)}rad) translate(${(-w / 2).toFixed(1)}px,${(-h / 2).toFixed(1)}px)`;
+    }
   }
 
   #rigMatrix() {
@@ -849,11 +930,12 @@ export class UvLamp {
         if (touchAim && this.state === 'held') this.#aimAt(e.clientX, e.clientY - 70);
         return;
       }
-      const over = this.#pick(e.clientX, e.clientY);
-      this.#setHover(over);
-      // Over the lamp or hand itself the aim holds still (pointing the lamp
-      // at a spot under itself would only chase the pointer).
-      if (!over && (this.state === 'held' || this.state === 'picking')) this.#aimAt(e.clientX, e.clientY);
+      // Only the resting lamp answers the pointer. Once it is in the hand it
+      // is out of the way entirely: the aim follows the pointer everywhere,
+      // over the glove and the lamp too, so every corner of the pages can
+      // be reached (putting it back is the controls' job, and Q's).
+      this.#setHover(this.state === 'resting' ? this.#pick(e.clientX, e.clientY) : null);
+      if (this.state === 'held' || this.state === 'picking') this.#aimAt(e.clientX, e.clientY);
     });
     on(
       window,
@@ -888,9 +970,7 @@ export class UvLamp {
         e.stopPropagation(); // not a click on the background (which would close the book)
         swallowClick = true;
         setTimeout(() => (swallowClick = false), 0);
-        if (hit === 'busy') return; // moving: the click is the lamp's, but does nothing
-        if (this.state === 'resting') this.pickUp(true);
-        else if (this.state === 'held') hit === 'switch' ? this.toggle() : this.putDown();
+        this.pickUp(true); // (#pick only answers for the resting lamp)
       },
       { capture: true }
     );
@@ -934,9 +1014,9 @@ export class UvLamp {
     this.#setHover(null);
   }
 
-  /** What part of the lamp (or hand) is under the pointer: 'switch', 'lamp' or null. */
+  /** 'lamp' if the pointer is on the resting lamp, otherwise null. */
   #pick(clientX, clientY) {
-    if (this.state === 'hidden' || this.state === 'leaving') return null;
+    if (this.state !== 'resting') return null;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
@@ -944,22 +1024,15 @@ export class UvLamp {
     const targets = [this.torch.group];
     if (this.hand.visible) targets.push(this.hand);
     const hit = this.raycaster.intersectObjects(targets, true).find((h) => h.object.visible && h.object.isMesh);
-    if (!hit) return null;
-    if (this.state === 'picking' || this.state === 'returning') return 'busy';
-    if (this.state !== 'held') return 'lamp';
-    // The thumb rests on the switch, so a click on the thumb works it too.
-    this.switchMesh ??= this.torch.group.getObjectByName('switch');
-    const sw = this.switchMesh.getWorldPosition(new THREE.Vector3());
-    return /switch/.test(hit.object.name) || hit.point.distanceTo(sw) < 1.9 ? 'switch' : 'lamp';
+    return hit ? 'lamp' : null;
   }
 
   #setHover(h) {
-    if (h === 'busy') h = null;
     if (this.hover === h) return;
     this.hover = h;
     this.torch.setHighlight(h ? 1 : 0);
     document.body.dataset.lamp = h || '';
-    const text = !h ? '' : this.state === 'resting' ? 'Ultraviolet lamp <kbd>F</kbd>' : h === 'switch' ? 'Switch <kbd>F</kbd>' : 'Put it back <kbd>Q</kbd>';
+    const text = h ? 'Ultraviolet lamp <kbd>F</kbd>' : '';
     if (text) this.hint.innerHTML = text;
     this.hint.classList.toggle('is-shown', !!h);
     this.app.loop.invalidate();

@@ -90,10 +90,11 @@ export default {
        </dl>
        <h3 class="keys__head">Ultraviolet flashlight <em>About only</em></h3>
        <dl class="keys">
-         ${row(k('F'), 'Pick it up, or toggle its power')}
-         ${row(k('Q'), 'Put it away')}
+         ${row(k('F'), 'Pick it up, or switch it on and off')}
+         ${row(k('Q'), 'Put it back')}
          ${row(`${k('W')} ${k('A')} ${k('S')} ${k('D')}`, 'Aim it from the keyboard')}
-         ${row('Move the cursor', 'Direct it by hand, or drag on touch')}
+         ${row('Move the cursor', 'Aim it, anywhere on the pages; drag on touch')}
+         ${row('Light · Return lamp', 'The two buttons beside the page controls while it is held')}
        </dl>
        <p class="keys__note">Clicking outside an open book also returns it to the shelf. Music is switched on and off from the header, and <a href="#/read">Read plainly</a> offers every book as simple text.</p>
      </div>`,
