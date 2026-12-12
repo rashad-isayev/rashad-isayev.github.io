@@ -1,63 +1,110 @@
-import { todo, photo, bookLink, SITE } from './blocks.js';
+import { photo, bookLink, SITE } from './blocks.js';
 
 /**
- * HOME — the first book: who Rashad is, in his own words.
+ * HOME — Volume I, the introduction. Six pages:
+ *   1 portrait · 2 title page · 3 Hello · 4 On this shelf ·
+ *   5 Getting around · 6 Elsewhere
  *
- * Everything inside todo(...) is waiting for Rashad's own text. Facts that
- * are already confirmed (name, course, university, GitHub) are written out.
+ * The text is Rashad's own. The portrait is still a placeholder until the
+ * profile photo arrives (pass `src` to photo() below).
  */
+
+/* Restrained single-colour platform glyphs, drawn on a 24-unit grid. */
+const ICON = {
+  github:
+    '<path d="M12 2.5a9.5 9.5 0 0 0-3 18.5c.48.09.65-.2.65-.46v-1.6c-2.64.57-3.2-1.27-3.2-1.27-.43-1.1-1.06-1.4-1.06-1.4-.86-.59.07-.58.07-.58.95.07 1.45.98 1.45.98.85 1.45 2.22 1.03 2.76.79.09-.61.33-1.03.6-1.27-2.1-.24-4.32-1.05-4.32-4.69 0-1.03.37-1.88.98-2.54-.1-.24-.43-1.2.09-2.5 0 0 .8-.26 2.61.97a9 9 0 0 1 4.76 0c1.81-1.23 2.61-.97 2.61-.97.52 1.3.19 2.26.1 2.5.6.66.97 1.51.97 2.54 0 3.65-2.22 4.45-4.34 4.68.34.3.65.88.65 1.78v2.64c0 .26.17.56.66.46A9.5 9.5 0 0 0 12 2.5Z" fill="currentColor"/>',
+  linkedin:
+    '<rect x="3" y="3" width="18" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M7.6 10.2v6.3M7.6 7.4v.1M11.3 16.5v-6.3m0 2.9c0-1.7 1-2.9 2.5-2.9s2.4 1 2.4 2.8v3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+  instagram:
+    '<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="12" cy="12" r="3.9" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="16.9" cy="7.1" r="1" fill="currentColor"/>',
+  youtube:
+    '<rect x="2.5" y="5.5" width="19" height="13" rx="3.6" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.2 9.2v5.6l4.8-2.8Z" fill="currentColor"/>',
+};
+const icon = (name) =>
+  `<svg class="elsewhere__icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">${ICON[name]}</svg>`;
+
+const LINKS = [
+  { name: 'GitHub', icon: 'github', href: SITE.github, label: 'github.com/rashad-isayev' },
+  { name: 'LinkedIn', icon: 'linkedin', href: 'https://linkedin.com/in/isayevrashad', label: 'linkedin.com/in/isayevrashad' },
+  { name: 'Instagram', icon: 'instagram', href: 'https://instagram.com/rashh.is', label: 'instagram.com/rashh.is' },
+  { name: 'YouTube', icon: 'youtube', href: 'https://www.youtube.com/@rashadik', label: 'youtube.com/@rashadik' },
+];
+
+/** One row of the controls key: keys on the left, what they do on the right. */
+const row = (keys, does) => `<div><dt>${keys}</dt><dd>${does}</dd></div>`;
+const k = (label, name = label) => `<kbd aria-label="${name}">${label}</kbd>`;
+
 export default {
   id: 'home',
   title: 'Home',
   blocks: [
-    // Spread 1, left: frontispiece portrait.
+    // Page 1: frontispiece portrait.
     {
       page: 'frontispiece',
       html: `
         <figure class="frontispiece">
           ${photo({ alt: 'Portrait of Rashad Isayev (profile photo)', ratio: '4 / 5' })}
-          <figcaption>${SITE.name}</figcaption>
         </figure>`,
     },
-    // Spread 1, right: title page.
+    // Page 2: title page.
     {
       page: 'title',
       html: `
         <div class="title-page">
           <p class="title-page__over">Volume I</p>
           <h1 class="title-page__name">${SITE.name}</h1>
-          <p class="title-page__line">${todo('One line about you, e.g. your programme and year at ADA University')}</p>
+          <p class="title-page__line">Between logic and imagination.</p>
           <div class="title-page__rule" aria-hidden="true"></div>
-          <p class="title-page__imprint">${SITE.university}<br>Baku, 2026</p>
+          <p class="title-page__imprint">A Personal Collection</p>
         </div>`,
     },
 
+    // Page 3.
     { chapter: 'Hello', kicker: 'Introduction', id: 'hello' },
-    `<p class="lead">${todo('Two or three sentences introducing yourself, in your own voice: who you are, what you study, what you care about')}</p>`,
-    `<p>${todo('Where you are now: your programme at ADA University, your year, and what drew you to it')}</p>`,
-    `<p>${todo('What you enjoy building or learning, and the kind of problems you like to work on')}</p>`,
-    `<p>${todo('What you are looking for next: internships, collaborations, areas you want to grow in')}</p>`,
+    `<p class="lead">I've always been interested in understanding how things work and exploring what could be done differently. For me, programming is both a way of solving problems and a medium for creative expression.</p>`,
+    `<p>This library brings together my experiences, projects, interests, and occasional thoughts. Feel free to look around.</p>`,
 
+    // Page 4.
     { chapter: 'On this shelf', kicker: 'How to read this library', id: 'guide' },
-    `<p class="lead">This portfolio is a bookshelf. Four volumes of one series hold its parts, and you can take any of them down, read it and put it back.</p>`,
+    `<p class="lead">This portfolio is a bookshelf. Four volumes of one series hold its parts, and you can take any of them down, read it, and put it back.</p>`,
     `<p>You are holding <em>Home</em>, the introduction.</p>`,
-    `<p>${bookLink('about', 'About')} is a journal I have not finished writing. Some of its pages hold photographs, letters and notes tucked between them. Open them and the journal fills in the story of my background, education and activities. If you would rather just read it, the ribbon on its first page shows everything at once.</p>`,
-    `<p>${bookLink('projects', 'Projects')} documents the three projects from SITE 1101: Logic Gates, Hour of Code and Robotics.</p>`,
-    `<p>${bookLink('blog', 'Blog')} is where my articles will be bound as I write them.</p>`,
-    `<h3>Getting around</h3>`,
-    `<ul>
-       <li>Turn pages with the arrow keys, the page corners, or by swiping.</li>
-       <li>Press <kbd>Esc</kbd>, or click outside the book, to put it back.</li>
-       <li>Every book is also available as plain text under <a href="#/read">Read plainly</a>.</li>
-     </ul>`,
+    `<p>${bookLink('about', 'About')} tells my story through my background, experiences, and interests. Some things, however, are not visible at first glance.</p>`,
+    `<p>${bookLink('projects', 'Projects')} brings together the things I've built, documenting the ideas, challenges, and lessons behind them.</p>`,
+    `<p>${bookLink('blog', 'Blog')} is a space for my thoughts, observations, and ideas, bound into pages as I write them.</p>`,
 
+    // Page 5: a compact, typeset key to the controls (kept as one block so
+    // the paginator never splits it across two pages).
+    { chapter: 'Getting around', kicker: 'Controls', id: 'controls' },
+    `<div class="keys-page">
+       <dl class="keys">
+         ${row('Move the cursor', 'Look around the room')}
+         ${row('Hover a book', 'Bring it forward; click to open it')}
+         ${row('Corners or swipe', 'Turn the page')}
+         ${row(`${k('Tab')} ${k('⇧ Tab', 'Shift Tab')}`, 'Move between books, links and objects')}
+         ${row(`${k('Enter')} ${k('Space')}`, 'Select the focused book or object')}
+         ${row(`${k('→', 'Right arrow')} ${k('PgDn', 'Page Down')}`, 'Next page')}
+         ${row(`${k('←', 'Left arrow')} ${k('PgUp', 'Page Up')}`, 'Previous page')}
+         ${row(`${k('Home')} ${k('End')}`, 'First page, last page')}
+         ${row(k('Esc', 'Escape'), 'Return the book to the shelf')}
+       </dl>
+       <h3 class="keys__head">Ultraviolet flashlight <em>About only</em></h3>
+       <dl class="keys">
+         ${row(k('F'), 'Pick it up, or toggle its power')}
+         ${row(k('Q'), 'Put it away')}
+         ${row(`${k('W')} ${k('A')} ${k('S')} ${k('D')}`, 'Aim it from the keyboard')}
+         ${row('Move the cursor', 'Direct it by hand, or drag on touch')}
+       </dl>
+       <p class="keys__note">Clicking outside an open book also returns it to the shelf. Music is switched on and off from the header, and <a href="#/read">Read plainly</a> offers every book as simple text.</p>
+     </div>`,
+
+    // Page 6.
     { chapter: 'Elsewhere', kicker: 'Links', id: 'links' },
-    `<p class="no-indent">The source code of this website, and of my other public work, is on GitHub:</p>`,
-    `<ul class="link-list">
-       <li><a href="${SITE.repo}" target="_blank" rel="noopener">This library's source code</a></li>
-       <li><a href="${SITE.github}" target="_blank" rel="noopener">github.com/rashad-isayev</a></li>
-       <li>${todo('LinkedIn or other public profiles you want listed (optional)')}</li>
+    `<p class="no-indent">Other places to find me and my work.</p>`,
+    `<ul class="elsewhere">
+       ${LINKS.map(
+         (l) => `<li><a href="${l.href}" target="_blank" rel="noopener">${icon(l.icon)}<span class="elsewhere__name">${l.name}</span><span class="elsewhere__url">${l.label}</span></a></li>`
+       ).join('\n       ')}
      </ul>`,
-    `<p class="colophon">Built for ${SITE.course} at ${SITE.university}. Set in Literata, Caveat and IBM Plex Mono. The room, the shelf and the books are drawn in the browser with Three.js.</p>`,
+    `<p class="elsewhere__source">The source code of this library is <a href="${SITE.repo}" target="_blank" rel="noopener">on GitHub</a>.</p>`,
   ],
 };

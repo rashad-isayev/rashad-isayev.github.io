@@ -445,10 +445,9 @@
 .page--fixed .page__body p { text-indent: 0; text-align: inherit; }
 
 /* Home: frontispiece portrait and title page */
-.frontispiece { margin: auto 0; }
+.page__body .frontispiece { margin: auto; width: 78%; } /* about a fifth smaller than the page width */
 .page__body .frontispiece .photo-ph,
 .page__body .frontispiece img { width: 100%; max-height: none; box-shadow: 0 1px 2px rgba(0,0,0,0.15), 0 0 0 10px #fff, 0 0 0 11px rgba(0,0,0,0.08); }
-.frontispiece figcaption { margin-top: 26px; text-align: center; font-style: italic; color: var(--ink-soft); }
 
 .title-page { margin: auto 0; text-align: center; }
 .title-page__over { margin: 0 0 18px; font-size: 13px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-faint); }
@@ -465,10 +464,45 @@
 .title-page__rule { width: 60px; height: 1px; margin: 56px auto 22px; background: var(--foil); }
 .title-page__imprint { margin: 0; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); line-height: 1.8; }
 
-.link-list { list-style: none; padding: 0 !important; }
-.link-list li { padding: 6px 0; border-bottom: 1px solid var(--rule); }
-.colophon { margin-top: 2.2em !important; font-size: 0.78em; line-height: 1.5; color: var(--ink-soft); text-indent: 0 !important; font-style: italic; }
-kbd { font-family: var(--mono); font-size: 0.8em; padding: 1px 5px; border: 1px solid var(--rule); border-radius: 3px; background: rgba(255,255,255,0.5); }
+/* Keycaps: small printed caps rather than buttons. */
+.page__body kbd, .plain kbd {
+  display: inline-block; min-width: 1.5em; padding: 0 0.38em; box-sizing: border-box;
+  font-family: var(--mono); font-size: 0.72em; line-height: 1.6; text-align: center; color: var(--ink);
+  border: 1px solid rgba(42, 37, 32, 0.28); border-bottom-width: 2px; border-radius: 3px;
+  background: rgba(255, 252, 244, 0.35); vertical-align: 0.08em;
+}
+
+/* Home, Getting around: a typeset key of controls. */
+.keys-page { font-size: 0.8em; }
+.page--chapter-start:has(.keys-page) .chapter-head { margin: 28px 0 22px; } /* a reference page: no dropped opening */
+/* On phones the type is larger, so Home's short chapters open higher to keep
+   each one on its own page (six pages in both layouts). */
+.spread.is-single .page--home.page--chapter-start .chapter-head { margin: 14px 0 18px; }
+.spread.is-single .page--home.page--chapter-start:has(.keys-page) .chapter-head { margin: 8px 0 14px; }
+.spread.is-single .keys-page { font-size: 0.74em; }
+.spread.is-single .keys div { grid-template-columns: 8.6em 1fr; }
+.keys { margin: 0; }
+.keys div { display: grid; grid-template-columns: 9em 1fr; gap: 0 0.9em; align-items: baseline; padding: 1.5px 0; border-top: 1px solid var(--rule); }
+.keys div:last-child { border-bottom: 1px solid var(--rule); }
+.keys dt { color: var(--ink); white-space: nowrap; font-style: italic; }
+.keys dt kbd { font-style: normal; margin-right: 0.2em; }
+.keys dd { margin: 0; color: var(--ink-soft); line-height: 1.38; }
+.page__body .keys__head { margin: 1em 0 0.35em; }
+.keys__head em { margin-left: 0.6em; font-style: italic; font-weight: 400; letter-spacing: 0; text-transform: none; color: var(--ink-faint); }
+.page__body p.keys__note { margin-top: 0.8em; text-indent: 0; font-size: 0.95em; line-height: 1.45; color: var(--ink-soft); font-style: italic; }
+
+/* Home, Elsewhere: links with quiet platform marks. */
+.page__body ul.elsewhere { list-style: none; margin: 1.4em 0 0; padding: 0; }
+.elsewhere li { margin: 0; padding: 0; border-top: 1px solid var(--rule); }
+.elsewhere li:last-child { border-bottom: 1px solid var(--rule); }
+.elsewhere li::before { content: none !important; }
+.elsewhere a { display: grid; grid-template-columns: 26px 6.5em 1fr; align-items: center; padding: 11px 0; color: inherit; text-decoration: none; }
+.elsewhere__icon { color: var(--vol, var(--ink-soft)); opacity: 0.8; }
+.elsewhere__name { color: var(--ink); }
+.elsewhere__url { font-size: 0.84em; color: var(--ink-faint); font-style: italic; }
+.elsewhere a:hover .elsewhere__name, .elsewhere a:focus-visible .elsewhere__name { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+.elsewhere a:hover .elsewhere__icon { opacity: 1; }
+.page__body p.elsewhere__source { margin-top: auto; padding-top: 2em; text-indent: 0; font-size: 0.8em; font-style: italic; color: var(--ink-faint); }
 
 /* Title-page facts (Projects): a small, ruled colophon table. */
 .title-page__facts { margin: 0 auto; max-width: 21em; display: grid; gap: 0; text-align: left; font-size: 14px; }
