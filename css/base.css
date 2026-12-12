@@ -201,9 +201,11 @@ a { color: inherit; }
   justify-content: center;
   pointer-events: none;
   font-size: 11px;
-  letter-spacing: 0.08em;
-  color: rgba(233, 224, 207, 0.74);
-  background: linear-gradient(to top, rgba(22, 17, 13, 0.7), rgba(22, 17, 13, 0));
+  letter-spacing: 0.14em;
+  font-variant-caps: all-small-caps;
+  font-feature-settings: 'smcp', 'c2sc';
+  color: rgba(233, 224, 207, 0.66);
+  background: linear-gradient(to top, rgba(22, 17, 13, 0.62), rgba(22, 17, 13, 0));
 }
 .site-footer__line { margin: 0; white-space: nowrap; }
 
