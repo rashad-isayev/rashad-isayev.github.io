@@ -28,7 +28,13 @@
   <!-- Mandatory navigation: always reachable, whatever the 3D scene is doing. -->
   <header class="site-nav" role="banner">
     <a class="site-nav__mark" href="#/" aria-label="Rashad Isayev, back to the bookshelf">Rashad Isayev</a>
-    <nav class="site-nav__links" aria-label="Main">
+    <!-- Phones: the links fold into a menu; the bar shows where you are. -->
+    <button type="button" class="site-nav__menu" id="menu-toggle" aria-expanded="false" aria-controls="site-menu">
+      <span class="site-nav__burger" aria-hidden="true"><span></span></span>
+      <span class="site-nav__menu-label">Menu</span>
+    </button>
+    <p class="site-nav__current" id="nav-current" aria-hidden="true"></p>
+    <nav class="site-nav__links" id="site-menu" aria-label="Main">
       <ul>
         <li><a href="#/home" data-nav="home">Home</a></li>
         <li><a href="#/about" data-nav="about">About</a></li>
@@ -49,6 +55,7 @@
       </a>
     </div>
   </header>
+  <div class="site-nav__scrim" id="menu-scrim" hidden></div>
 
   <!-- The library. The canvas and the CSS3D reading layer are inserted here. -->
   <main id="stage" class="stage" aria-label="Bookshelf">

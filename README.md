@@ -42,7 +42,7 @@ The About book is Volume II of the same series as Home, set in the same editoria
 
 ## Accessibility
 
-- **Navigation that is always available.** One header (Home, About, Projects, Blog, Memories, Read plainly, sound, GitHub) and a one-line footer stay on screen whatever the 3D scene is doing.
+- **Navigation that is always available.** One header (Home, About, Projects, Blog, Memories, Read plainly, sound, GitHub) and a one-line footer stay on screen whatever the 3D scene is doing. On phones and narrow tablets (820px and below) the header becomes a menu bar: a Menu button that opens the links as a panel, the name of the current book, and the sound and GitHub icons.
 - **The flashlight without a mouse.** The flashlight is also a real button (Tab reaches it, Enter picks it up), and the invisible writing is listed in the plain version, so nothing essential depends on it.
 - **Addresses for every page.** Every book and page has its own address (`#/about/5`), so refreshing, sharing a link or using the back button works.
 - **Keyboard:**
@@ -116,6 +116,7 @@ Node 20 or later builds the data; any static server shows the site. The included
 
 ```bash
 npm run build
+npm test        # Markdown, Blog build and Memories checks (also run before every deployment)
 ```
 
 ```bash
