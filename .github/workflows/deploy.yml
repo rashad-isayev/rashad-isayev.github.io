@@ -70,7 +70,7 @@ jobs:
           mkdir _site
           rsync -a ./ _site/ \
             --exclude '.git*' --exclude '.github' --exclude '_site' \
-            --exclude 'services' --exclude 'tools' --exclude 'docs' \
+            --exclude 'tools' --exclude 'docs' \
             --exclude 'node_modules' --exclude 'package.json' \
             --exclude 'content/**/*.md' --exclude 'content/memories' --exclude 'content/projects'
           touch _site/.nojekyll

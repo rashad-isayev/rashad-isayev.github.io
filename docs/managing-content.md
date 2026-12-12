@@ -177,27 +177,112 @@ the same however the pages are laid out, so it can be shared.
 
 ## Volume V — Memories
 
-### How it works
+Memories runs entirely on GitHub: Pages for the book, Issues for submissions,
+Actions to check them and open pull requests, and pull requests for your
+decision. There is no server, database or outside service.
 
-1. A visitor opens Memories and chooses *Leave your mark*.
-2. They type a first name and surname (any name they like), draw a mark,
-   preview it and agree that it will be public.
-3. The page sends the mark to the **submission endpoint**, a small Cloudflare
-   Worker (`services/memories-endpoint/`).
-4. The endpoint checks everything again, then, as a GitHub App, creates a
-   branch `memories/<id>` with one file, `content/memories/<id>.json`, and
-   opens a pull request to `main`.
-5. Only when the endpoint confirms the pull request exists does the visitor
-   see "Your mark has been submitted. It will find its place in this volume
-   once approved."
-6. You review the pull request. **Merge** it to approve: the deployment that
-   follows adds the mark to the book. **Close** it to reject: it never
-   appears. Nothing is ever merged automatically.
+### How a mark travels
 
-The **Memories check** workflow runs on every such pull request. It uses the
-checking code from `main` (not from the pull request), has no secrets, and
-fails if the pull request changes anything except adding valid
-`content/memories/<id>.json` files.
+1. A visitor opens Memories → *Leave your mark*, writes a first name and
+   surname (any name they like), draws a mark, previews it and ticks the
+   box agreeing that it will be public.
+2. *Submit for approval* opens GitHub's **new issue** page in a new tab with
+   everything filled in. The visitor submits the issue with their GitHub
+   account; the book tells them to complete the step there, and never claims
+   more than that.
+   - A very detailed mark (more than about 1,200 points) is too long for a
+     link. The book then copies the submission instead and opens the issue
+     form; the visitor pastes it over the text in the description box. If
+     copying is not allowed, the text is shown to select and copy by hand.
+3. The **Memories submission** workflow
+   ([`memories-submit.yml`](https://github.com/rashad-isayev/rashad-isayev.github.io/blob/main/.github/workflows/memories-submit.yml))
+   starts when the issue is opened:
+   - *validate* (read-only) finds the one block of data in the issue and
+     checks every field, the drawing and the per-account limits;
+   - *publish* creates the branch `memories/<id>` containing exactly one new
+     file, `content/memories/<id>.json`, opens a pull request to `main`,
+     asks you to review it, labels the issue `memories-pending`, and replies:
+     "Your mark has been received and is awaiting moderation…" with the link.
+4. You look at the mark (below) and **merge** the pull request to approve
+   it, or **close** it to decline.
+5. The **Memories moderation** workflow
+   ([`memories-moderate.yml`](https://github.com/rashad-isayev/rashad-isayev.github.io/blob/main/.github/workflows/memories-moderate.yml))
+   then labels the issue `memories-approved` or `memories-rejected`, thanks
+   the visitor, closes the issue and deletes the branch. A merge also
+   starts **Build and deploy**, and the mark is in the book a minute or two
+   later.
+
+Nothing is ever approved or merged automatically.
+
+### Why a GitHub account is needed
+
+A static site cannot write to GitHub by itself without putting a key in the
+browser, where anyone could take it. Having the visitor open the issue with
+their own account keeps every credential out of the site, gives each
+submission an accountable author, and lets the workflow run on GitHub's own
+short-lived `GITHUB_TOKEN`. The cost is that visitors without a GitHub
+account cannot leave a mark.
+
+### Reviewing a submission
+
+- **Notifications.** You are asked to review each signature pull request,
+  so it reaches you as a review request (e-mail and the GitHub
+  notifications inbox, depending on your
+  [notification settings](https://github.com/settings/notifications)).
+  To also hear about every new submission issue, make sure you are watching
+  the repository with **All Activity**
+  ([Watch → All Activity](https://github.com/rashad-isayev/rashad-isayev.github.io)).
+- **See the mark.** Every pull request links to *See the mark*:
+  `https://rashad-isayev.github.io/review/?mark=<id>` draws the file from
+  the pull request's branch with the book's own code, full size and at the
+  size it will have on a page. Nothing from the visitor is shown except the
+  numbers of the drawing and the name.
+- **Signature check.** The pull request shows a **Memories check** run,
+  which confirms that it only adds one valid signature file. Workflows do not
+  start other workflows by opening a pull request, so the submission
+  workflow starts this check on the branch itself; if it is ever missing,
+  run it from [Actions → Memories check](https://github.com/rashad-isayev/rashad-isayev.github.io/actions/workflows/memories-check.yml)
+  → *Run workflow* → branch `memories/<id>`.
+- **Approve:** merge the pull request (any merge method; a squash keeps the
+  history tidy). The `main` ruleset needs an approving review from someone
+  other than the author; the author is the GitHub Actions bot, so you can
+  approve it yourself, or merge as an administrator with *bypass rules*.
+- **Decline:** close the pull request without merging. To reconsider later,
+  use *Restore branch* on the closed pull request and reopen it.
+
+### Labels
+
+| Label | Meaning |
+|---|---|
+| `memories` | Any Memories submission (issue or pull request) |
+| `memories-pending` | A pull request is waiting for your decision |
+| `memories-approved` | Merged; in the book |
+| `memories-rejected` | Declined |
+| `memories-invalid` | The issue was not a valid submission; the visitor was told why |
+| `memories-duplicate` | The same mark is already in the book, waiting, or was declined before |
+| `memories-processing-failed` | Something went wrong on GitHub's side; retry it (below) |
+
+### If processing failed
+
+The visitor is told their mark was received and will be looked at, and the
+run is marked failed in [Actions](https://github.com/rashad-isayev/rashad-isayev.github.io/actions/workflows/memories-submit.yml).
+Once the cause has passed (usually a GitHub outage), open **Actions →
+Memories submission → Run workflow** and enter the issue number. Running it
+again is always safe: an existing branch, pull request, label or comment is
+reused, never duplicated. A branch `memories/<id>` that holds anything other
+than that one signature file is never touched; the run fails and leaves it
+for you to look at.
+
+### Required repository settings
+
+- **Settings → Actions → General → Workflow permissions:** *Read repository
+  contents and packages permissions* (the default; each workflow asks for
+  exactly what it needs), and **Allow GitHub Actions to create and approve
+  pull requests** ticked. GitHub requires the second for a workflow to open
+  a pull request; these workflows never approve anything.
+- **Issues** enabled (Settings → General → Features).
+- The **Protect main** ruleset stays as it is: it keeps the workflow from
+  writing to `main` or merging its own pull requests.
 
 ### The files
 
@@ -217,7 +302,15 @@ conflict:
 Coordinates are whole numbers on a 1000 × 400 grid and pressure is 0–100, so
 a mark looks the same at any size. The site draws marks itself from these
 numbers; no SVG, HTML or images are ever accepted from visitors. The `id` is
-derived from the name and the drawing, which is how duplicates are refused.
+a hash of the name and the drawing, which is how duplicates are recognised;
+`submitted` is the time GitHub recorded the issue, not anything the visitor
+sent.
+
+In the issue, the same numbers travel packed as `"ink"`: each stroke's
+points as differences from the previous point, written as base64url text,
+strokes separated by `.`. That keeps the largest possible mark under 50,000
+characters, inside GitHub's 65,536-character issue limit
+(`js/memories/schema.js`, `encodeInk`).
 
 ### Order and pages
 
@@ -232,131 +325,51 @@ tap a mark to see its name.
 ### Removing an approved mark
 
 Delete its file from `content/memories/` and push to `main`. It is gone from
-the next deployment. Its earlier copies remain in the repository's history
-and in the closed pull request on GitHub; deleting the file does not erase
-those.
+the next deployment. Its earlier copies remain in the repository's history,
+in the pull request and in the visitor's issue; deleting the file does not
+erase those. (You can also delete the issue itself as an administrator,
+from the issue's sidebar.)
 
 ### Privacy
 
-- Only a name (any name the visitor chooses) and the drawing are collected:
-  no e-mail, no account, no tracking.
+- Only a name (any name the visitor chooses) and the drawing are collected,
+  plus whatever GitHub shows about the account that opened the issue.
 - Visitors are told, and must agree, that the name and mark become public on
-  GitHub as soon as they are sent, even if never approved, and in the book
-  once approved. They are warned to draw a decorative mark, not a signature
-  they use for banking or legal papers.
-- The endpoint logs only which step failed and GitHub's status code, never
-  names or drawings.
+  GitHub as soon as they are sent, and stay there even if declined or later
+  removed, and in the book once approved. They are warned to draw a
+  decorative mark, not a signature they use at a bank or on legal papers.
 
 ### Abuse protection
 
-In the page and again, authoritatively, in the endpoint:
+Checked by the workflow from `main`'s code, whatever the issue contains (the
+website's own checks are only a convenience):
 
-- Strict schema: only the expected fields; names up to 40 letters (letters,
-  spaces, `.`, `'`, `-`), up to 60 strokes and 6,000 points, whole-number
-  coordinates inside the grid, requests up to 64 KB. Tiny or empty marks are
-  refused.
-- Cloudflare **Turnstile** (a privacy-friendly, free bot check) when its keys
-  are configured.
-- **Rate limit:** three submissions per minute per address (Cloudflare's
-  built-in rate-limiting binding).
-- **Origin allowlist:** only `https://rashad-isayev.github.io` may send.
-- **Duplicate refusal:** the same name and drawing cannot be sent twice.
-- The endpoint can only ever create `memories/<id>` branches, write
-  `content/memories/<id>.json` and open a pull request in this one
-  repository; the visitor cannot choose a repository, branch or path.
+- Only issues containing the submission marker start a run; others are
+  ignored without a runner even starting.
+- Exactly one JSON block with exactly the expected fields; names up to 40
+  characters of letters, spaces, `.`, `'`, `’`, `-` (no digits, `@`, `#` or
+  links); up to 60 strokes and 6,000 points, whole-number coordinates inside
+  the grid, pressure 0–100; tiny or empty marks refused; issue bodies over
+  GitHub's limit refused.
+- Per account: at most 3 marks waiting for approval and 5 submissions in 24
+  hours (you are exempt). GitHub accounts make spam harder, not impossible:
+  you can block a user from your
+  [account settings](https://github.com/settings/blocked_users), which also
+  stops them opening issues here.
+- Duplicate marks are recognised by their id and never get a second pull
+  request.
+- The workflow can only create `memories/<id>` branches, add
+  `content/memories/<id>.json` and comment on issues in this repository. The
+  issue's text is never run, never put into a shell command, a workflow
+  expression, a branch name or a file path.
+- Each job has a five-minute limit and only the permissions it needs; the
+  read-only check is separate from the step that writes.
 - The deployment validates every signature file again and skips any that
   are invalid.
 
----
+### Trying it locally
 
-## Setting up the submission endpoint
-
-Until this is done, Memories shows the collection and lets visitors draw and
-preview, but says it is not taking new marks yet. Everything below is free
-on GitHub and on Cloudflare's free plan.
-
-### 1. Create the GitHub App
-
-1. GitHub → **Settings → Developer settings → GitHub Apps → New GitHub App**.
-2. Name: e.g. `rashad-isayev-memories`. Homepage URL:
-   `https://rashad-isayev.github.io`. Untick **Webhook → Active**.
-3. **Repository permissions:** *Contents: Read and write*, *Pull requests:
-   Read and write*. Leave everything else at *No access*. (*Metadata:
-   Read-only* is added automatically.)
-4. **Where can this GitHub App be installed?** *Only on this account*.
-   Create the App and note its **App ID**.
-5. **Generate a private key** (it downloads a `.pem` file). Convert it to the
-   PKCS#8 form the Worker reads:
-
-   ```bash
-   openssl pkcs8 -topk8 -nocrypt -in ~/Downloads/<app-name>.*.private-key.pem -out memories-key.pem
-   ```
-
-6. **Install App** → your account → **Only select repositories** →
-   `rashad-isayev.github.io`. The address of the installation page ends in
-   the **installation ID** (`…/settings/installations/<id>`).
-
-The App can only touch this repository, and every token it uses lasts one
-hour. The `main` branch is protected by a ruleset that requires a pull
-request and an approval for anyone but you, so the App cannot write to
-`main` or merge its own pull requests.
-
-### 2. Create a Turnstile widget (recommended)
-
-Cloudflare dashboard → **Turnstile → Add widget**: domain
-`rashad-isayev.github.io`, mode *Managed*. Note the **site key** (public) and
-**secret key** (private).
-
-### 3. Deploy the Worker
-
-```bash
-cd services/memories-endpoint
-```
-
-```bash
-npx wrangler login
-```
-
-```bash
-npx wrangler secret put GITHUB_APP_ID
-```
-
-```bash
-npx wrangler secret put GITHUB_APP_INSTALLATION_ID
-```
-
-```bash
-npx wrangler secret put GITHUB_APP_PRIVATE_KEY < ../../memories-key.pem
-```
-
-```bash
-npx wrangler secret put TURNSTILE_SECRET
-```
-
-```bash
-npx wrangler deploy
-```
-
-`wrangler` prompts for each value; secrets are stored encrypted by
-Cloudflare and never appear in this repository. The deploy prints the
-Worker's address, e.g. `https://memories-endpoint.<you>.workers.dev`.
-Then delete the key files (`memories-key.pem` and the downloaded `.pem`)
-from your computer, or keep them somewhere safe outside this folder.
-
-### 4. Point the site at it
-
-In `js/memories/config.js` set the two **public** values:
-
-```js
-export const MEMORIES = {
-  ENDPOINT: 'https://memories-endpoint.<you>.workers.dev/',
-  TURNSTILE_SITE_KEY: '<site key>',
-};
-```
-
-Commit and push. Memories now accepts marks.
-
-To test locally, run `npx wrangler dev` in `services/memories-endpoint`
-(with the secrets in a `.dev.vars` file, which Git ignores), add
-`http://localhost:8765` to `ALLOWED_ORIGINS` in `wrangler.toml`, and set
-`ENDPOINT` to `http://localhost:8787/` while you test.
+`node tools/memories/process-submission.js validate|publish|moderate` is what
+the workflows run; it needs the environment GitHub Actions provides. To look
+at a signature file on disk, start the local server and open
+`http://localhost:8765/review/?mark=<id>&local=1`.
