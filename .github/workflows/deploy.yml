@@ -40,6 +40,9 @@ jobs:
         with:
           node-version: 22
 
+      - name: Run the tests
+        run: node --test tests/*.test.js
+
       - name: Generate projects, articles and signatures
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -70,7 +73,7 @@ jobs:
           mkdir _site
           rsync -a ./ _site/ \
             --exclude '.git*' --exclude '.github' --exclude '_site' \
-            --exclude 'tools' --exclude 'docs' \
+            --exclude 'tools' --exclude 'docs' --exclude 'tests' \
             --exclude 'node_modules' --exclude 'package.json' \
             --exclude 'content/**/*.md' --exclude 'content/memories' --exclude 'content/projects'
           touch _site/.nojekyll
