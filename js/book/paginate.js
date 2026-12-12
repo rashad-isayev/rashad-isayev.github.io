@@ -9,6 +9,10 @@
  *   { contents: true }              the table of contents (filled in after
  *                                   the page numbers are known)
  *   { blank: true }                 an intentionally empty page
+ *   { pageBreak: true }             the next flowing block starts a new page
+ *
+ * An element with the class `keep-next` (a section heading) never ends a
+ * page: if what follows it moves on, it moves on with it.
  *
  * Blocks are measured in a hidden page of exactly the same size and styles
  * as the real one. A paragraph that does not fit is split between words, so
@@ -76,6 +80,10 @@ function layout({ blocks, bookId, title, width, height, mode, context, contentsP
         body.appendChild(head);
         continue;
       }
+      if (block.pageBreak) {
+        if (page && !isEmpty() && !page.classList.contains('page--fixed')) page = null;
+        continue;
+      }
       if (block.contents) {
         contentsBlock = block;
         for (let i = 0; i < contentsPages; i++) {
@@ -122,7 +130,14 @@ function layout({ blocks, bookId, title, width, height, mode, context, contentsP
         return;
       }
     }
-    if (!isEmpty()) newPage('flow');
+    if (!isEmpty()) {
+      // A heading left alone at the foot of the page goes along.
+      const last = body.lastElementChild;
+      const carry = last?.classList.contains('keep-next') && body.childElementCount > 1 ? last : null;
+      carry?.remove();
+      newPage('flow');
+      if (carry) body.appendChild(carry);
+    }
     body.appendChild(node);
     if (!fits()) {
       if (splitter) {
@@ -297,6 +312,19 @@ function splitParagraph(p, body, fits) {
   }
   // Avoid a widow of one or two words at the top of the next page.
   if (words.length - lo < 3) lo = Math.max(0, lo - 3);
+  // Prose that asks for it (the About book) keeps at least two lines on each
+  // side of the break: no single line left at a foot or carried to a head.
+  if (p.classList.contains('no-widows') && lo > 0 && lo < words.length) {
+    const lh = lineHeight(probe);
+    const lines = (from, to) => {
+      probe.classList.toggle('continued', from > 0); // set flush, as it will be
+      probe.innerHTML = words.slice(from, to).join(' ');
+      return Math.round(probe.offsetHeight / lh);
+    };
+    while (lo > 0 && lines(lo, words.length) < 2) lo--;
+    if (lines(0, lo) < 2) lo = 0;
+    probe.classList.toggle('continued', p.classList.contains('continued'));
+  }
   if (lo < 3) {
     body.removeChild(probe);
     return p;

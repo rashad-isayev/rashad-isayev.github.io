@@ -66,6 +66,7 @@ body[data-view="plain"] .site-footer { position: static; }
   font-weight: 420;
   font-variation-settings: "opsz" 48;
 }
+.prose h4 { margin: 1.4em 0 0.3em; font-size: 1em; font-style: italic; font-weight: 400; }
 .prose h3:not(.plain__chapter) { font-size: 0.85em; letter-spacing: 0.14em; text-transform: uppercase; font-weight: 600; }
 .plain__kicker {
   display: block;

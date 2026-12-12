@@ -15,28 +15,44 @@
   .page--writes.is-unwritten .w { opacity: 1; }
 }
 
+/* Every paragraph is set with a first-line indent, the first after a heading
+   too; only the continuation of a paragraph split across pages is flush. */
+.page--about .page__body p.about-text { text-indent: 1.25em; }
+.page--about .page__body p.about-text.continued { text-indent: 0; }
+
+/* Section heads inside a chapter: italic, at text size (as in book.css), with
+   a little more air above than below. */
+.page--about .page__body h3.about-sub { margin: 1.05em 0 0.35em; }
+.page--about .page__body h3.about-sub:first-child { margin-top: 0; }
+.page--about .page__body .chapter-head + h3.about-sub { margin-top: 0; }
+
 /* The gap a hidden note leaves after its paragraph. In ordinary light it reads
    as a pause in the text; under the flashlight the note fills it. */
 .page__body .ink-slot { height: calc(var(--lines, 1) * 25px + 10px); margin: 0; }
-.page__body .ink-slot + p { text-indent: 0; }
 
-/* A chapter's photograph, set under its text with a white print border. */
-.page__body figure.about-photo { margin: 1.6em auto 0; width: 76%; }
-.page__body figure.about-photo img,
-.page__body figure.about-photo .photo-ph { width: 100%; max-height: none; box-shadow: 0 1px 2px rgba(0,0,0,0.15), 0 0 0 8px #fff, 0 0 0 9px rgba(0,0,0,0.08); }
-.page__body figure.about-photo figcaption { margin-top: 18px; text-align: center; font-style: italic; font-size: 0.8em; color: var(--ink-soft); }
-
-/* A typeset record of a chapter's facts. */
-.record { margin-top: 1.5em; }
-.page__body p.record__title {
-  margin: 0 0 14px; text-align: center; text-indent: 0;
-  font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-faint);
+/* Photographs, printed on the page: a narrow white border, a hairline edge and
+   a restrained shadow; no filters, no tilt. The size follows the shape. */
+.page__body figure.about-photo { margin: 1.15em auto 0.9em; }
+.page__body figure.about-photo--portrait { width: 56%; }
+.page__body figure.about-photo--landscape { width: 80%; }
+.page__body figure.about-photo--wide { width: 90%; }
+.page__body figure.about-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: cover;
+  background: #ece6da;
+  box-shadow: 0 0 0 7px #fffdf8, 0 0 0 8px rgba(42, 37, 32, 0.1), 0 6px 14px -4px rgba(42, 37, 32, 0.28);
 }
-.record__rows { margin: 0; font-size: 0.86em; }
-.record__rows div { display: grid; grid-template-columns: 10.5em 1fr; gap: 0 1em; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--rule); }
-.record__rows div:last-child { border-bottom: 1px solid var(--rule); }
-.record__rows dt { font-style: italic; color: var(--ink); }
-.record__rows dd { margin: 0; color: var(--ink-soft); line-height: 1.4; }
+.page__body figure.about-photo figcaption { margin-top: 15px; text-align: center; font-style: italic; font-size: 0.78em; color: var(--ink-soft); }
+.page__body figure.about-photo.is-squeezed img { max-height: 230px; width: auto; margin: 0 auto; }
+
+/* The personal philosophy: a composed space between two short rules. In
+   ordinary light it is an ornament; under the flashlight one line appears. */
+.page__body .motto { display: grid; justify-items: center; gap: 0; margin: 1.6em 0 0.6em; }
+.motto__rule { display: block; width: 46px; height: 1px; background: currentColor; opacity: 0.42; }
+.page__body .ink-slot--motto { width: 100%; height: 118px; }
 
 /* --------------------------------------------------------------------------
    Invisible ink (js/about/ink.js): shown only through the lamp's beam
@@ -70,6 +86,7 @@
   transform-origin: 0 50%;
 }
 .ink--hand { font-family: var(--hand); font-size: 23px; line-height: 1.08; }
+.ink--motto { font-family: var(--hand); font-size: 30px; line-height: 1.15; text-align: center; }
 .ink--print { font-size: 15px; line-height: 1.45; font-style: italic; letter-spacing: 0.01em; }
 .spread.is-turning .uv { display: none !important; }
 
@@ -87,16 +104,35 @@
 .page--recto > .lamp-cue { right: 30px; }
 .page--verso > .lamp-cue { left: 30px; }
 /* The beam's light on the paper: a violet pool, darkening the paper a little
-   as ultraviolet does (the paper's brighteners give it a faint blue cast). */
-.spread > .uv-spot {
+   as ultraviolet does. It is drawn inside each page, clipped by the page's
+   edge, in the page's own coordinates (the same as the ink's lens). The
+   pool is 3.4 lens radii across: its strong core matches the lens (fully
+   lit to about half the radius, fading out by the radius, 59% here), and
+   only a faint haze lies beyond, where nothing can be read. */
+.page > .uv-glow {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  overflow: hidden;
+  pointer-events: none;
+}
+.uv-glow__pool {
   position: absolute;
   left: 0;
   top: 0;
-  z-index: 5;
-  display: none;
   border-radius: 50%;
   transform-origin: 0 0;
-  pointer-events: none;
-  background: radial-gradient(closest-side, rgba(74, 52, 196, 0.56), rgba(74, 52, 196, 0.46) 26%, rgba(84, 62, 204, 0.22) 46%, rgba(96, 72, 214, 0.07) 68%, rgba(96, 72, 214, 0) 100%);
-  mix-blend-mode: multiply;
+  background: radial-gradient(closest-side, rgba(74, 52, 196, 0.54), rgba(74, 52, 196, 0.48) 27%, rgba(80, 58, 200, 0.3) 42%, rgba(88, 66, 208, 0.12) 59%, rgba(96, 72, 214, 0.035) 80%, rgba(96, 72, 214, 0) 100%);
 }
+
+/* A page that holds only a photograph: the print sits in the middle of the
+   page, a little larger (there is room: it was measured smaller). */
+.page--about .page__body:has(> figure.about-photo:only-child) { display: flex; flex-direction: column; justify-content: center; }
+.page--about .page__body > figure.about-photo--portrait:only-child { width: 74%; margin: 0 auto 1.4em; }
+.page--about .page__body > figure.about-photo--landscape:only-child { width: 92%; margin: 0 auto 1.4em; }
+
+/* Where the personal philosophy begins a page of its own (narrow screens),
+   it is set as an epigraph: heading and space centred on the page. */
+.page--about .page__body:has(> h3.about-sub:first-child + .motto:last-child) { display: flex; flex-direction: column; justify-content: center; padding-bottom: 8%; }
+.page--about .page__body > h3.about-sub:first-child:has(+ .motto:last-child) { text-align: center; margin: 0; }
