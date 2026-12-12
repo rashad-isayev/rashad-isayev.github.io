@@ -92,6 +92,7 @@ body[data-view="plain"] .site-footer { position: static; }
 .plain__composed--frontispiece figcaption { display: none; }
 .plain__composed .nameplate { margin: 0; }
 .plain__composed .next-entry { display: none; }
+.plain .elsewhere { list-style: none; padding: 0; }
 
 @media (max-width: 520px) {
   .plain { padding-top: calc(var(--nav-h) + 24px); }

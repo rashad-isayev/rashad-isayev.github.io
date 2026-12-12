@@ -17,58 +17,34 @@ My personal portfolio for **SITE 1101: Principles of Information Systems** at AD
 - **Real pages.** The text inside is real HTML, typeset like a book: a warm printing ink, oldstyle figures, hyphenation, indented paragraphs, dropped chapter openings, running heads (the volume on the left, the chapter on the right), folios and a table of contents. The paper is one generated sheet shared by the 3D page block and the HTML pages, lit from the same direction as the room, with a shadowed gutter.
 - **Page turns.** A sheet lifts, crosses the spine and settles. It is posed frame by frame, and exactly one of its two faces is visible at any moment, so no page is ever seen mirrored.
 - **The Blog** collects articles written in Markdown (see *Writing an article* below). Until the first one is published it opens on an empty contents page that says so.
-- **The About book is a game of discovery** (see below).
+- **The About book writes itself and hides a few things** (see below).
 
-## The About book: an interactive autobiography
+## The About book: an autobiography that writes itself
 
-The About book, *an unfinished autobiography*, is a journal with things tucked between its pages. Each chapter has two objects, and each one opens in its own way:
+The About book is Volume II of the same series as Home, set in the same editorial design: a frontispiece photograph and title page, then one chapter per spread (Origins, From Curiosity to Code, Influences, A New Environment).
 
-| Object | What happens |
-|---|---|
-| Photograph | turns over to show the note on its back |
-| Hand-drawn map | the route is drawn and a pin drops on the destination |
-| Envelope | the flap opens and the letter slides out |
-| Folder | a paper-clipped document slides out |
-| Unfinished sketch | its missing strokes are drawn in |
-| Index cards | the stack fans out |
-| Folded note | unfolds |
-| Torn ticket | the scrap is fitted back into its gap |
-| Margin note | a single word expands into a longer note |
-| Pressed leaf | the tissue paper over it is lifted |
+**Self-writing pages.** The first time a spread is shown, once the book lies open and the page turn has settled, its text writes itself onto the paper: word after word fades up like ink soaking in, left page then right, in about two seconds a page. The words are already set in their final places, so nothing moves while they appear. A click or tap on the pages, or any key, finishes the writing at once; pages already read are shown complete; with reduced motion the text is simply there. (`js/about/writer.js`)
 
-**What a discovery changes:**
+**The ultraviolet flashlight** is the book's one game. A few notes are written in invisible ink in small gaps left in the text, and only the flashlight shows them. When the About book is open, the flashlight rests in a leather loop beside it:
 
-- The matching paragraph is written, word by word, onto the facing page, which starts out blank and lined.
-- Dated discoveries fill in the **chronology** at the front of the book.
-- Some discoveries belong together. When both have been found, a handwritten note connecting them appears in the margin.
-- One object in every chapter holds a **keepsake**, which flies off the page into the last chapter, **Chapter ∞, "Not yet written"**.
-- When all five keepsakes are there, its wax seal can be broken. My ambitions are then written in, ending on a sentence that is deliberately left unfinished.
+- Click it (or press **F**) and a gloved hand reaches in, draws it out of its loop and holds it, low on the right of the view. It then points wherever the cursor is on the pages; a finger dragged across the page does the same on touch screens, and **W A S D** steer it from the keyboard.
+- **F**, or a click on its switch, turns the light off and on; **Q**, or a click anywhere else on the flashlight or hand, puts it back.
+- The beam lands where the flashlight's axis meets the paper, as a pool of violet light that is round when it points straight down and longer when it rakes across the page. The ink shows only inside that pool, so a sentence half in the light is only half legible. Move the beam away, or switch off, and the writing is gone again.
+- Notes held in the light for a moment are remembered as found (`localStorage`), but they are never shown without the flashlight. The plain version lists them.
+- The flashlight belongs to the About book alone: it appears only once About is open, its keys do nothing anywhere else, and closing the book puts it away. During a page turn the ink is hidden, so it never shows on a moving sheet.
+- There are no points, badges or scores.
 
-**The ultraviolet lamp.** Some lines in the journal are written in invisible ink. When the About book is open, a small UV lamp rests in a leather loop beside it, and the visitor reads the hidden writing by holding the lamp over the pages:
-
-- Click the lamp (or press **F**) and a gloved hand reaches in, draws it out of its loop and holds it, low on the right of the view. The lamp then points wherever the cursor is on the pages; a finger dragged across the page does the same on touch screens, and **W A S D** steer it from the keyboard.
-- **F**, or a click on its switch, turns the light off and on; **Q**, or a click anywhere else on the lamp or hand, puts it back.
-- The beam lands where the lamp's axis meets the paper, as a pool of violet light that is round when the lamp points straight down and longer when it rakes across the page. The ink shows only inside that pool, so a sentence half in the light is only half legible. Move the beam away, or switch off, and the writing is gone again.
-- Writing held in the light for a moment is remembered as found, but it is never shown without the lamp. The plain version lists all of it under "Under the lamp".
-- The lamp belongs to the About book alone: it appears only once About is open, its keys do nothing anywhere else, and closing the book puts it away. During a page turn the ink is hidden, so it never shows on a moving sheet.
-- Which lines are written in invisible ink, where they sit on the page and how they are lettered is set in `js/content/about.js` (`JOURNAL.ink`).
-
-**Settings and the non-game path:**
-
-- Progress is saved in the browser (`localStorage`).
-- A ribbon bookmark on the first page, **Read without exploring**, opens everything at once.
-- The journal can be started over.
-- There are no points, badges or scores: the reward is the story completing itself.
+**Editing the book.** Everything is in `js/content/about.js`: the opening spread, the chapters in reading order (each a list of paragraphs, with an optional photograph and an optional typeset record), and, kept apart from the text, the invisible-ink notes, each naming the paragraph it follows. Adding a chapter or a hidden note is one more entry in a list.
 
 ## Accessibility
 
 - **Navigation that is always available.** One header (Home, About, Projects, Blog, Read plainly, sound, GitHub) and a one-line footer stay on screen whatever the 3D scene is doing.
-- **The lamp without a mouse.** The lamp is also a real button (Tab reaches it, Enter picks it up), and the invisible writing is listed in the plain version, so nothing essential depends on it.
+- **The flashlight without a mouse.** The flashlight is also a real button (Tab reaches it, Enter picks it up), and the invisible writing is listed in the plain version, so nothing essential depends on it.
 - **Addresses for every page.** Every book and page has its own address (`#/about/5`), so refreshing, sharing a link or using the back button works.
 - **Keyboard:**
   - Tab moves through the books on the shelf, and Enter opens one.
   - Arrow keys, Page Up/Down and Home/End turn pages; Escape puts the book back.
-  - Every hotspot in the About book is a real button.
+  - The About book's flashlight is a real button, and its keys work without a mouse.
 - **A plain version.** **Read plainly** (`#/read`) shows every book, including the whole autobiography, as one ordinary scrollable document. It is also the entire site when the browser has no WebGL.
 - **Reduced motion** is respected: the view does not move, books move almost instantly, no flourishes.
 - **Small screens** get one page at a time, swipe to turn, and a touch-friendly control bar.
@@ -90,7 +66,7 @@ The **hybrid** approach:
 
 ```
 index.html            page shell: menu, stage, reader controls, plain reader, footer
-css/                  base (tokens, menu, footer), stage, book pages, About journal, plain reader
+css/                  base (tokens, menu, footer), stage, book pages, About book, plain reader
 js/main.js            entry point: fonts, routing, 3D or plain fallback
 js/core/math.js       easing, springs (critically damped), small helpers
 js/app/               App (wires everything), render loop, hash router, pointer/touch input
@@ -100,8 +76,8 @@ js/scene/             renderer + CSS3D layer, room (bookcase, cupboards, objects
 js/scene/procedural/  noise, wood, paper and normal-map generation
 js/book/              opening/closing choreography, interaction state machine,
                       pagination, reader (page placement and page turns)
-js/about/             About journal: discovery state, the ten objects, progression logic,
-                      invisible ink (ink.js); uv/: the lamp, the gloved hand and their layer
+js/about/             About book: page building (volume.js), self-writing pages (writer.js),
+                      invisible ink (ink.js); uv/: the flashlight, the gloved hand and their layer
 js/content/           the text of the four books (edit these to change the content);
                       blog/posts.js holds the articles, markdown.js renders them
 js/ui/                menu state, keyboard buttons over the books, plain reader, music and sound
@@ -143,7 +119,7 @@ The site is deployed by **GitHub Pages** from the `main` branch, root folder (`.
   - [Literata](https://github.com/googlefonts/literata) by TypeTogether;
   - [Caveat](https://github.com/googlefonts/caveat) by Impallari Type;
   - [IBM Plex Mono](https://github.com/IBM/plex) by IBM.
-- **Original work for this project:** all textures, illustrations, the keepsake drawings and the sound effects, generated in code, so no third-party images or audio are used.
+- **Original work for this project:** all textures, illustrations and the sound effects, generated in code, so no third-party images or audio are used.
 - **Music:** *Reading Room*, an original piece for solo piano composed for this site. The score and the synthesised piano that performs it are in `tools/music/compose.mjs`; `sh tools/music/build.sh` renders and encodes `assets/audio/reading-room.m4a`. The composition and recording are original to this repository and are distributed with it.
 
 Built with the help of an AI coding assistant (Claude Code), as permitted by the course. The design decisions and their reasoning are recorded in the commit history.
