@@ -205,8 +205,9 @@ decision. There is no server, database or outside service.
    - *validate* (read-only) finds the one block of data in the issue and
      checks every field, the drawing and the per-account limits;
    - *publish* creates the branch `memories/<id>` containing exactly one new
-     file, `content/memories/<id>.json`, opens a pull request to `main`,
-     asks you to review it, labels the issue `memories-pending`, and replies:
+     file, `content/memories/<id>.json`, opens a pull request to `main`
+     (without asking for your review, so no e-mail is sent), labels the
+     issue `memories-pending`, and replies:
      "Your mark has been received and is awaiting moderation…" with the link.
 4. You look at the mark (below) and **merge** the pull request to approve
    it, or **close** it to decline.
@@ -232,13 +233,13 @@ account cannot leave a mark.
 
 ### Reviewing a submission
 
-- **Notifications.** You are asked to review each signature pull request,
-  so it reaches you as a review request (e-mail and the GitHub
-  notifications inbox, depending on your
-  [notification settings](https://github.com/settings/notifications)).
-  To also hear about every new submission issue, make sure you are watching
-  the repository with **All Activity**
-  ([Watch → All Activity](https://github.com/rashad-isayev/rashad-isayev.github.io)).
+- **Notifications.** None by design: the workflow does not request your
+  review, so a new mark sends no e-mail. New marks wait in the
+  repository's open pull requests
+  ([Pull requests](https://github.com/rashad-isayev/rashad-isayev.github.io/pulls)).
+  To be notified again, restore the `requested_reviewers` call in
+  `tools/memories/process-submission.js`, or watch the repository with
+  **All Activity**.
 - **See the mark.** Every pull request links to *See the mark*:
   `https://rashad-isayev.github.io/review/?mark=<id>` draws the file from
   the pull request's branch with the book's own code, full size and at the

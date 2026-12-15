@@ -297,10 +297,10 @@ async function publishMark(gh, issue, sub) {
     if (!pr) throw new Error(`could not open a pull request for ${branch}: ${made.data?.message}`);
   } else pr = made.data;
 
-  // Ask the owner to review: that is the notification. GitHub also creates
-  // the "Memories check" run for this pull request, but holds it until the
+  // No review is requested, so no e-mail is sent: the owner finds new marks
+  // in the repository's open pull requests. GitHub also creates the
+  // "Memories check" run for this pull request, but holds it until the
   // owner approves it, because a workflow opened the pull request.
-  await gh.request('POST', `/pulls/${pr.number}/requested_reviewers`, { reviewers: [gh.owner] }, { ok: [422] }).catch(() => {});
   await accepted(pr);
 }
 
