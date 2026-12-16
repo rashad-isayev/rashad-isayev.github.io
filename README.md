@@ -6,6 +6,22 @@ My personal portfolio for **SITE 1101: Principles of Information Systems** at AD
 
 > **Status:** the site, its interactions and its deployment are complete. Some personal text and photographs are still clearly marked placeholders (shown in brackets or as striped "Photo needed" boxes) until I add my own content.
 
+## Run it on your own computer
+
+You need [Git](https://git-scm.com/downloads) and [Node.js](https://nodejs.org) 20 or later. There is nothing else to install and nothing to configure.
+
+```bash
+git clone https://github.com/rashad-isayev/rashad-isayev.github.io.git
+cd rashad-isayev.github.io
+npm start
+```
+
+Then open **http://localhost:8765** in your browser. Press `Ctrl+C` in the terminal to stop.
+
+- **Port already in use?** Choose another: `npm start -- 3000`, then open http://localhost:3000.
+- **Changed some code?** Reload the page. If you changed anything in `content/`, stop and run `npm start` again.
+- **Run the tests:** `npm test`.
+
 ## The concept
 
 - **The bookshelf is the interface.** The site opens on the shelf with every book closed, not on a landing page or an open book. Five volumes of one bound series stand together in an ordinary row of books: **I Home**, **II About**, **III Projects**, **IV Blog** and **V Memories**.
@@ -109,21 +125,6 @@ docs/                 managing-content.md
 - **An explicit state machine.** The states are `idle → opening → open → closing`. It ignores duplicate clicks, and when you choose another book it queues that book until the current one is back on the shelf.
 - **Stable hover.** Hover is detected against fixed, invisible boxes at each book's shelf position, not against the moving book. A book that slides forward can therefore never slide out from under the cursor and flicker.
 - **Typeset pagination.** Content is flowed into fixed-size pages and split between words, so pages fill like a typeset book. The table of contents is filled in once page numbers are known.
-
-## Running locally
-
-Node 20 or later builds the data; any static server shows the site. The included server disables caching, so changes always show:
-
-```bash
-npm run build
-npm test        # Markdown, Blog build and Memories checks (also run before every deployment)
-```
-
-```bash
-python3 tools/serve.py 8765
-```
-
-Then open http://localhost:8765. `node tools/build/build.js --skip-github` rebuilds articles and signatures without calling GitHub.
 
 ## Deployment
 

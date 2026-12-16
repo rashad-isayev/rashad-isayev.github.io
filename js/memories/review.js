@@ -10,7 +10,7 @@ import { MEMORIES } from './config.js';
  * before it is drawn, and only numbers ever reach the drawing.
  *
  * With &local=1 it reads content/memories/<id>.json from a local server
- * (npm run serve), to look at a file before committing it.
+ * (npm start), to look at a file before committing it.
  */
 const $ = (sel) => document.querySelector(sel);
 const params = new URLSearchParams(location.search);

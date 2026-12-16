@@ -8,7 +8,7 @@ once an hour, and on demand (Actions → *Build and deploy* → *Run workflow*).
 A deployment usually takes one to two minutes; the hourly run can be delayed
 by GitHub when Actions is busy.
 
-To preview locally: `npm run build`, then `python3 tools/serve.py 8765`.
+To preview locally: `npm start`, then open http://localhost:8765.
 
 ---
 
